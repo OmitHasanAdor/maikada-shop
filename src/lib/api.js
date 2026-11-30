@@ -1,0 +1,59 @@
+const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+export async function getProducts(params = {}) {
+  const q = new URLSearchParams(params).toString();
+  const res = await fetch(`${BASE}/products${q ? `?${q}` : ""}`, {
+    next: { revalidate: 60 },
+  });
+  if (!res.ok) throw new Error("Failed to fetch products");
+  return res.json();
+}
+
+export async function getProduct(idOrSlug) {
+  const res = await fetch(`${BASE}/products/${idOrSlug}`, {
+    next: { revalidate: 60 },
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function getCategories() {
+  const res = await fetch(`${BASE}/categories`, { next: { revalidate: 120 } });
+  if (!res.ok) throw new Error("Failed to fetch categories");
+  return res.json();
+}
+
+export async function getFeatured() {
+  const res = await fetch(`${BASE}/products/featured`, {
+    next: { revalidate: 60 },
+  });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function getNewArrivals() {
+  const res = await fetch(`${BASE}/products/new-arrivals`, {
+    next: { revalidate: 60 },
+  });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function getBestSellers() {
+  const res = await fetch(`${BASE}/products/best-sellers`, {
+    next: { revalidate: 60 },
+  });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export function getPrimaryImage(product) {
+  if (!product?.images?.length) return "/placeholder-product.jpg";
+  const img = product.images[0];
+  return typeof img === "string" ? img : img.url;
+}
+
+export function getPrice(product) {
+  if (product.discountPrice > 0) return product.discountPrice;
+  return product.regularPrice;
+}

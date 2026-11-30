@@ -28,16 +28,21 @@ export const auth = betterAuth({
   },
 
   // ✅ Role field add kora hocche
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: false,
-        defaultValue: "buyer", // default role
-        input: false,            // user jeno nijei role set korte na pare
-      },
+ user: {
+  additionalFields: {
+    role: {
+      type: "string",
+      required: false,
+      defaultValue: "buyer",
+      input: false,
+    },
+    phone: {
+      type: "string",
+      required: false,
+      input: true,
     },
   },
+},
 
 //   session: {
 //     cookieCache: {
