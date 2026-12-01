@@ -15,9 +15,9 @@ import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 
 export default function ProductDetailsClient({ product }) {
-  const images = (product.images || []).map((img) =>
-    typeof img === "string" ? img : img.url
-  );
+  const images = (product.images || [])
+    .map((img) => (typeof img === "string" ? img : img?.url))
+    .filter(Boolean);
 
   const [active, setActive] = useState(0);
   const [color, setColor] = useState(product.colors?.[0] || "");
@@ -34,8 +34,11 @@ export default function ProductDetailsClient({ product }) {
     product.discountPrice > 0 && product.discountPrice < product.regularPrice;
 
   const mainSrc = images[active] || images[0];
+  const stock = Number(product.stock) || 0;
+  const outOfStock = stock <= 0;
 
   const handleAddToCart = () => {
+    if (outOfStock) return;
     addToCart(product, { size, color, qty });
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
@@ -48,38 +51,55 @@ export default function ProductDetailsClient({ product }) {
           {/* ===== Gallery ===== */}
           <div>
             <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
-              {/* Main image */}
               <div className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm sm:flex-1">
-                {mainSrc && (
+                {mainSrc ? (
                   <Image
                     src={mainSrc}
                     alt={product.name?.en || "Product"}
                     fill
                     priority
-                    className="object-cover"
+                    unoptimized={
+                      typeof mainSrc === "string" &&
+                      mainSrc.includes("placehold.co")
+                    }
+                    className={`object-cover ${outOfStock ? "opacity-70" : ""}`}
                     sizes="(max-width: 1024px) 100vw, 45vw"
                   />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-rose-300">
+                    No image
+                  </div>
+                )}
+
+                {outOfStock && (
+                  <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/40">
+                    <span className="rounded-full bg-white px-4 py-2 text-xs font-bold uppercase tracking-wide text-gray-800 shadow">
+                      Out of Stock
+                    </span>
+                  </span>
                 )}
               </div>
 
-              {/* Thumbs: below on mobile, right on sm+ */}
               {images.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto pb-1 sm:w-20 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:pb-0">
                   {images.map((src, i) => (
                     <button
-                      key={src + i}
+                      key={`${src}-${i}`}
                       type="button"
                       onClick={() => setActive(i)}
                       className={`relative h-16 w-14 shrink-0 overflow-hidden rounded-xl border-2 sm:h-20 sm:w-full ${
                         i === active
                           ? "border-rose-400"
-                          : "border-rose-100 opacity-80"
+                          : "border-rose-100 opacity-80 hover:opacity-100"
                       }`}
                     >
                       <Image
                         src={src}
                         alt={`View ${i + 1}`}
                         fill
+                        unoptimized={
+                          typeof src === "string" && src.includes("placehold.co")
+                        }
                         className="object-cover"
                         sizes="80px"
                       />
@@ -117,7 +137,17 @@ export default function ProductDetailsClient({ product }) {
               )}
             </div>
 
-            {/* Colors */}
+            {/* Stock */}
+            <p
+              className={`mt-2 text-sm font-semibold ${
+                outOfStock ? "text-red-500" : "text-emerald-600"
+              }`}
+            >
+              {outOfStock
+                ? "Out of Stock"
+                : `In Stock · ${stock} available`}
+            </p>
+
             {product.colors?.length > 0 && (
               <div className="mt-6">
                 <p className="text-sm font-semibold text-gray-700">
@@ -143,7 +173,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Sizes */}
             {product.sizes?.length > 0 && (
               <div className="mt-6">
                 <p className="text-sm font-semibold text-gray-700">
@@ -168,27 +197,32 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Qty */}
-            <div className="mt-6 flex items-center gap-3">
-              <p className="text-sm font-semibold text-gray-700">Quantity</p>
-              <div className="flex items-center rounded-xl border border-rose-100 bg-white">
-                <button
-                  type="button"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  className="p-2 text-rose-400"
-                >
-                  <FiMinus className="h-4 w-4" />
-                </button>
-                <span className="w-8 text-center text-sm font-medium">{qty}</span>
-                <button
-                  type="button"
-                  onClick={() => setQty((q) => q + 1)}
-                  className="p-2 text-rose-400"
-                >
-                  <FiPlus className="h-4 w-4" />
-                </button>
+            {!outOfStock && (
+              <div className="mt-6 flex items-center gap-3">
+                <p className="text-sm font-semibold text-gray-700">Quantity</p>
+                <div className="flex items-center rounded-xl border border-rose-100 bg-white">
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    className="p-2 text-rose-400"
+                  >
+                    <FiMinus className="h-4 w-4" />
+                  </button>
+                  <span className="w-8 text-center text-sm font-medium">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQty((q) => Math.min(stock, q + 1))
+                    }
+                    className="p-2 text-rose-400"
+                  >
+                    <FiPlus className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {product.description?.en && (
               <p className="mt-4 text-sm leading-relaxed text-gray-500">
@@ -203,16 +237,24 @@ export default function ProductDetailsClient({ product }) {
               </p>
             )}
 
-            {/* Actions */}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <motion.button
-                whileTap={{ scale: 0.98 }}
+                whileTap={outOfStock ? {} : { scale: 0.98 }}
                 type="button"
+                disabled={outOfStock}
                 onClick={handleAddToCart}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-200/50"
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold ${
+                  outOfStock
+                    ? "cursor-not-allowed bg-gray-200 text-gray-500"
+                    : "bg-gradient-to-r from-rose-400 to-pink-500 text-white shadow-lg shadow-rose-200/50"
+                }`}
               >
                 <FiShoppingBag className="h-4 w-4" />
-                {added ? "Added!" : "Add to Cart"}
+                {outOfStock
+                  ? "Out of Stock"
+                  : added
+                    ? "Added!"
+                    : "Add to Cart"}
               </motion.button>
 
               <button
@@ -230,6 +272,13 @@ export default function ProductDetailsClient({ product }) {
                 {wished ? "Wishlisted" : "Wishlist"}
               </button>
             </div>
+
+            {/* COD note */}
+            <p className="mt-4 text-xs text-gray-400">
+              {outOfStock
+                ? "Cash on Delivery unavailable — this item is out of stock."
+                : "Cash on Delivery available at checkout."}
+            </p>
 
             <Link
               href="/products"
