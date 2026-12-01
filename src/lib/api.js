@@ -70,3 +70,42 @@ export async function placeOrder(payload) {
   }
   return res.json();
 }
+
+export async function getOrderById(orderId) {
+  const res = await fetch(
+    `${BASE}/orders/${encodeURIComponent(orderId)}`,
+    { cache: "no-store" }
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Failed to fetch order");
+  return res.json();
+}
+
+
+export async function getAdminStats() {
+  const res = await fetch(`${BASE}/admin/stats`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to load stats");
+  return res.json();
+}
+
+export async function getOrders() {
+  const res = await fetch(`${BASE}/orders`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to load orders");
+  return res.json();
+}
+
+export async function updateOrderStatus(orderId, status) {
+  const res = await fetch(
+    `${BASE}/orders/${encodeURIComponent(orderId)}/status`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }
+  );
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to update status");
+  }
+  return res.json();
+}
