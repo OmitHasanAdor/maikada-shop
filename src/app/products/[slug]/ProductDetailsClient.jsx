@@ -11,15 +11,23 @@ import {
   FiPlus,
 } from "react-icons/fi";
 import { getPrice } from "@/lib/api";
+import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/context/WishlistContext";
 
 export default function ProductDetailsClient({ product }) {
   const images = (product.images || []).map((img) =>
     typeof img === "string" ? img : img.url
   );
+
   const [active, setActive] = useState(0);
   const [color, setColor] = useState(product.colors?.[0] || "");
   const [size, setSize] = useState(product.sizes?.[0] || "");
   const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
+  const wished = isInWishlist(product);
 
   const price = getPrice(product);
   const hasDiscount =
@@ -27,16 +35,21 @@ export default function ProductDetailsClient({ product }) {
 
   const mainSrc = images[active] || images[0];
 
+  const handleAddToCart = () => {
+    addToCart(product, { size, color, qty });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1500);
+  };
+
   return (
     <div className="min-h-screen bg-[#FBF8F1]">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
           {/* ===== Gallery ===== */}
           <div>
-            {/* Desktop: main + right thumbs | Mobile: main then thumbs below */}
             <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
               {/* Main image */}
-              <div className="relative aspect-3/4 w-full overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm sm:flex-1">
+              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm sm:flex-1">
                 {mainSrc && (
                   <Image
                     src={mainSrc}
@@ -49,24 +62,19 @@ export default function ProductDetailsClient({ product }) {
                 )}
               </div>
 
-              {/* Thumbs: below on mobile, right column on sm+ */}
+              {/* Thumbs: below on mobile, right on sm+ */}
               {images.length > 1 && (
-                <div
-                  className="
-                    flex gap-2 overflow-x-auto pb-1
-                    sm:w-20 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:pb-0
-                  "
-                >
+                <div className="flex gap-2 overflow-x-auto pb-1 sm:w-20 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:pb-0">
                   {images.map((src, i) => (
                     <button
                       key={src + i}
                       type="button"
                       onClick={() => setActive(i)}
-                      className={`
-                        relative h-16 w-14 shrink-0 overflow-hidden rounded-xl border-2
-                        sm:h-20 sm:w-full
-                        ${i === active ? "border-rose-400" : "border-rose-100 opacity-80"}
-                      `}
+                      className={`relative h-16 w-14 shrink-0 overflow-hidden rounded-xl border-2 sm:h-20 sm:w-full ${
+                        i === active
+                          ? "border-rose-400"
+                          : "border-rose-100 opacity-80"
+                      }`}
                     >
                       <Image
                         src={src}
@@ -87,9 +95,11 @@ export default function ProductDetailsClient({ product }) {
             <p className="text-xs font-medium uppercase tracking-wider text-rose-400">
               {product.category}
             </p>
+
             <h1 className="mt-1 text-2xl font-bold text-gray-800 sm:text-3xl">
               {product.name?.en}
             </h1>
+
             {product.productCode && (
               <p className="mt-1 text-sm text-gray-400">
                 Code: {product.productCode}
@@ -107,11 +117,12 @@ export default function ProductDetailsClient({ product }) {
               )}
             </div>
 
-            {/* Colors — text chips only, no image icons */}
+            {/* Colors */}
             {product.colors?.length > 0 && (
               <div className="mt-6">
                 <p className="text-sm font-semibold text-gray-700">
-                  Color: <span className="font-normal text-gray-500">{color}</span>
+                  Color:{" "}
+                  <span className="font-normal text-gray-500">{color}</span>
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {product.colors.map((c) => (
@@ -135,7 +146,9 @@ export default function ProductDetailsClient({ product }) {
             {/* Sizes */}
             {product.sizes?.length > 0 && (
               <div className="mt-6">
-                <p className="text-sm font-semibold text-gray-700">Select Size</p>
+                <p className="text-sm font-semibold text-gray-700">
+                  Select Size
+                </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {product.sizes.map((s) => (
                     <button
@@ -190,21 +203,31 @@ export default function ProductDetailsClient({ product }) {
               </p>
             )}
 
+            {/* Actions */}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <motion.button
                 whileTap={{ scale: 0.98 }}
                 type="button"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-rose-400 to-pink-500 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-200/50"
+                onClick={handleAddToCart}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-200/50"
               >
                 <FiShoppingBag className="h-4 w-4" />
-                Add to Cart
+                {added ? "Added!" : "Add to Cart"}
               </motion.button>
+
               <button
                 type="button"
-                className="flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-5 py-3.5 text-sm font-semibold text-rose-500"
+                onClick={() => toggleWishlist(product)}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-5 py-3.5 text-sm font-semibold transition ${
+                  wished
+                    ? "border-rose-400 bg-rose-50 text-rose-600"
+                    : "border-rose-200 bg-white text-rose-500"
+                }`}
               >
-                <FiHeart className="h-4 w-4" />
-                Wishlist
+                <FiHeart
+                  className={`h-4 w-4 ${wished ? "fill-current" : ""}`}
+                />
+                {wished ? "Wishlisted" : "Wishlist"}
               </button>
             </div>
 

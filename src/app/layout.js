@@ -3,6 +3,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Suspense } from "react";
+import Providers from "@/components/Providers";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,19 +25,22 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
     >
       <body className="min-h-full flex flex-col">
+        <Providers>
         <Suspense
           fallback={
             <div className="h-16 border-b border-rose-100 bg-[#FBF8F1]" />
           }
-        >
+          >
           <Navbar />
         </Suspense>
           <main>
           {children}
         </main>
         <Footer></Footer>
+          </Providers>
         </body>
     </html>
   );

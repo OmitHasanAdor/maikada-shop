@@ -15,7 +15,9 @@ export default async function ProductsContent({ searchParams }) {
 
   const products = await getProducts(query).catch(() => []);
 
-  const title = params?.category
+  const title = params?.search
+  ? `Search: “${params.search}”`
+  : params?.category
     ? String(params.category).charAt(0).toUpperCase() +
       String(params.category).slice(1)
     : "All Products";

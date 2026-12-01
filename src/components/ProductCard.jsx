@@ -5,13 +5,18 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { FiHeart, FiShoppingBag } from "react-icons/fi";
 import { getPrimaryImage, getPrice } from "@/lib/api";
+import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/context/WishlistContext";
 
 const ProductCard = ({ product }) => {
+  const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
   const price = getPrice(product);
   const hasDiscount =
     product.discountPrice > 0 && product.discountPrice < product.regularPrice;
   const img = getPrimaryImage(product);
   const name = product.name?.en || product.name || "Product";
+  const wished = isInWishlist(product);
 
   return (
     <motion.article
@@ -20,7 +25,7 @@ const ProductCard = ({ product }) => {
       className="group overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm shadow-rose-50 transition hover:shadow-md hover:shadow-rose-100"
     >
       <Link href={`/products/${product.slug}`} className="block">
-        <div className="relative aspect-[3/4] overflow-hidden bg-rose-50/50">
+        <div className="relative aspect-3/4 overflow-hidden bg-rose-50/50">
           <Image
             src={img}
             alt={name}
@@ -53,11 +58,11 @@ const ProductCard = ({ product }) => {
 
         <div className="mt-2 flex items-end gap-2">
           <span className="text-base font-bold text-gray-900">
-            ৳{price.toLocaleString()}
+            ৳{Number(price).toLocaleString()}
           </span>
           {hasDiscount && (
             <span className="text-xs text-gray-400 line-through">
-              ৳{product.regularPrice.toLocaleString()}
+              ৳{Number(product.regularPrice).toLocaleString()}
             </span>
           )}
         </div>
@@ -65,17 +70,23 @@ const ProductCard = ({ product }) => {
         <div className="mt-3 flex gap-2">
           <button
             type="button"
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95"
+            onClick={() => addToCart(product, { qty: 1 })}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-linear-to-r from-rose-400 to-pink-500 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95"
           >
             <FiShoppingBag className="h-3.5 w-3.5" />
             Add
           </button>
           <button
             type="button"
-            className="rounded-xl border border-rose-100 p-2 text-rose-400 transition hover:bg-rose-50"
+            onClick={() => toggleWishlist(product)}
+            className={`rounded-xl border p-2 transition ${
+              wished
+                ? "border-rose-400 bg-rose-50 text-rose-500"
+                : "border-rose-100 text-rose-400 hover:bg-rose-50"
+            }`}
             aria-label="Wishlist"
           >
-            <FiHeart className="h-4 w-4" />
+            <FiHeart className={`h-4 w-4 ${wished ? "fill-current" : ""}`} />
           </button>
         </div>
       </div>
