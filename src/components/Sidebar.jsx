@@ -48,7 +48,7 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
         fetchOptions: {
           onSuccess: () => {
             toast.success("Logged out successfully");
-            router.push("/login");
+            router.push("/signin");
           },
         },
       });
