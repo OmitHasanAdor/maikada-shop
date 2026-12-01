@@ -57,3 +57,16 @@ export function getPrice(product) {
   if (product.discountPrice > 0) return product.discountPrice;
   return product.regularPrice;
 }
+
+export async function placeOrder(payload) {
+  const res = await fetch(`${BASE}/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to place order");
+  }
+  return res.json();
+}
