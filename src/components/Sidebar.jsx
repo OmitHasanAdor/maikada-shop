@@ -23,11 +23,11 @@ const menuItems = {
   admin: [
     { name: "Dashboard", href: "/dashboard/admin", icon: FiHome },
     { name: "Products", href: "/dashboard/admin/products", icon: FiPackage },
-    { name: "Categories", href: "/dashboard/admin/categories", icon: FiTag },
+    // { name: "Categories", href: "/dashboard/admin/categories", icon: FiTag },
     { name: "Orders", href: "/dashboard/admin/orders", icon: FiShoppingBag },
     { name: "Customers", href: "/dashboard/admin/customers", icon: FiUsers },
-    { name: "Analytics", href: "/dashboard/admin/analytics", icon: FiBarChart2 },
-    { name: "Settings", href: "/dashboard/admin/settings", icon: FiSettings },
+    // { name: "Analytics", href: "/dashboard/admin/analytics", icon: FiBarChart2 },
+    // { name: "Settings", href: "/dashboard/admin/settings", icon: FiSettings },
   ],
   buyer: [
     { name: "Dashboard", href: "/dashboard/buyer", icon: FiHome },
