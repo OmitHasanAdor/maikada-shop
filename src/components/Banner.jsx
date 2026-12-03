@@ -5,50 +5,68 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { FiChevronLeft, FiChevronRight, FiArrowRight } from "react-icons/fi";
+import { useLanguage } from "@/context/LanguageContext";
 
 const slides = [
   {
     id: 1,
-    title: "Elegant Burkhas",
-    subtitle: "Soft layers, modest grace",
-    description:
-      "Discover premium burkhas crafted for comfort and timeless elegance — perfect for every day and special occasions.",
-    cta: "Shop Burkha",
+    title: { en: "Elegant Burkhas", bn: "এলিগ্যান্ট বোরখা" },
+    subtitle: {
+      en: "Soft layers, modest grace",
+      bn: "নরম লেয়ার, মডেস্ট সৌন্দর্য",
+    },
+    description: {
+      en: "Discover premium burkhas crafted for comfort and timeless elegance — perfect for every day and special occasions.",
+      bn: "আরাম ও কালজয়ী এলিগ্যান্সের জন্য তৈরি প্রিমিয়াম বোরখা — দৈনন্দিন ও বিশেষ মুহূর্তের জন্য।",
+    },
+    cta: { en: "Shop Burkha", bn: "বোরখা দেখুন" },
     href: "/products?category=burkha",
-    badge: "New Arrival",
+    badge: { en: "New Arrival", bn: "নিউ অ্যারাইভাল" },
     productImg: "/white-burkha.png",
     rose: "/white-rose.png",
-    bg: "from-rose-50 via-pink-50/80 to-white",
+    bg: "from-[#F7F3EE] via-[#F0E6E4] to-white",
   },
   {
     id: 2,
-    title: "Premium Hijab Collection",
-    subtitle: "Flow, color & confidence",
-    description:
-      "Lightweight fabrics in soft blush, ivory and rose tones — style your look with Maikada hijabs.",
-    cta: "Shop Hijab",
+    title: { en: "Premium Hijab Collection", bn: "প্রিমিয়াম হিজাব কালেকশন" },
+    subtitle: {
+      en: "Flow, color & confidence",
+      bn: "নরম ফ্যাব্রিক, রঙ ও কমফোর্ট",
+    },
+    description: {
+      en: "Lightweight fabrics in soft ivory and warm tones — style your look with Maikada hijabs.",
+      bn: "হালকা ফ্যাব্রিক ও নরম টোন — মাইকাদার হিজাব দিয়ে নিজের লুক সাজান।",
+    },
+    cta: { en: "Shop Hijab", bn: "হিজাব দেখুন" },
     href: "/products?category=hijab",
-    badge: "Best Seller",
+    badge: { en: "Best Seller", bn: "বেস্ট সেলার" },
     productImg: "/pink-hijab.png",
     rose: "/pink-rose.png",
-    bg: "from-pink-100 via-rose-50 to-pink-50",
+    bg: "from-[#F0E6E4] via-[#F7F3EE] to-[#FAF7F2]",
   },
   {
     id: 3,
-    title: "Complete Islamic Outfits",
-    subtitle: "One set, full elegance",
-    description:
-      "Coordinated modest outfits designed for modern women who love refined, covered style.",
-    cta: "Shop Outfits",
+    title: {
+      en: "Complete Islamic Outfits",
+      bn: "সম্পূর্ণ ইসলামিক আউটফিট",
+    },
+    subtitle: {
+      en: "One set, full elegance",
+      bn: "এক সেটে পূর্ণ এলিগ্যান্স",
+    },
+    description: {
+      en: "Coordinated modest outfits designed for modern women who love refined, covered style.",
+      bn: "আধুনিক নারীদের জন্য মার্জিত ও মডেস্ট কো-অর্ডিনেটেড আউটফিট।",
+    },
+    cta: { en: "Shop Outfits", bn: "আউটফিট দেখুন" },
     href: "/products?category=outfits",
-    badge: "Featured",
+    badge: { en: "Featured", bn: "ফিচার্ড" },
     productImg: "/black-outfit.png",
     rose: "/black-rose.png",
-    bg: "from-stone-100 via-rose-50/50 to-neutral-50",
+    bg: "from-[#EDE6DE] via-[#F7F3EE] to-[#F5F0EA]",
   },
 ];
 
-/* Bigger roses, close to product — not corner-stuck */
 const roseLayout = [
   {
     className: "left-[8%] top-[12%] h-28 w-28 sm:h-32 sm:w-32",
@@ -75,7 +93,7 @@ const roseLayout = [
     float: { y: [0, 9, 0], duration: 4.5 },
   },
   {
-    className: "left-[28%] top-[6%] h-16 w-16 sm:h-18 sm:w-18 opacity-70",
+    className: "left-[28%] top-[6%] h-16 w-16 opacity-70 sm:h-[4.5rem] sm:w-[4.5rem]",
     z: 6,
     rotate: 30,
     float: { y: [0, -6, 0], duration: 3.8 },
@@ -90,6 +108,7 @@ const roseLayout = [
 
 const Banner = () => {
   const [index, setIndex] = useState(0);
+  const { t, lang } = useLanguage();
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -109,42 +128,42 @@ const Banner = () => {
   const slide = slides[index];
 
   return (
-    <section className="relative overflow-hidden bg-[#FBF8F1]">
-      <div className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-rose-300/30 blur-3xl" />
-      <div className="pointer-events-none absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-pink-300/25 blur-3xl" />
+    <section className="relative overflow-hidden bg-[#F7F3EE]">
+      <div className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-[#5C0A0A]/10 blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-[#C9B896]/20 blur-3xl" />
 
       <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-        <div className="relative overflow-hidden rounded-3xl border border-rose-100 bg-white/70 shadow-xl shadow-rose-100/40 backdrop-blur-sm">
-          <div className="grid min-h-105 grid-cols-1 lg:min-h-130 lg:grid-cols-2">
+        <div className="relative overflow-hidden rounded-3xl border border-[#E8DFD8] bg-white/80 shadow-xl shadow-[#5C0A0A]/10 backdrop-blur-sm">
+          <div className="grid min-h-[420px] grid-cols-1 lg:min-h-[520px] lg:grid-cols-2">
             {/* Text */}
             <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-12">
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={slide.id}
+                  key={`${slide.id}-${lang}`}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -16 }}
                   transition={{ duration: 0.45, ease: "easeOut" }}
                 >
-                  <span className="mb-4 inline-flex rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold tracking-wide text-rose-500">
-                    {slide.badge}
+                  <span className="mb-4 inline-flex rounded-full bg-[#F0E6E4] px-3 py-1 text-xs font-semibold tracking-wide text-[#5C0A0A]">
+                    {t(slide.badge)}
                   </span>
-                  <p className="mb-2 text-sm font-medium uppercase tracking-widest text-rose-400">
-                    {slide.subtitle}
+                  <p className="mb-2 text-sm font-medium uppercase tracking-widest text-[#C9B896]">
+                    {t(slide.subtitle)}
                   </p>
-                  <h1 className="text-3xl font-bold leading-tight tracking-tight text-gray-800 sm:text-4xl lg:text-5xl">
-                    {slide.title}
+                  <h1 className="text-3xl font-bold leading-tight tracking-tight text-[#1C1412] sm:text-4xl lg:text-5xl">
+                    {t(slide.title)}
                   </h1>
-                  <p className="mt-4 max-w-md text-sm leading-relaxed text-gray-500 sm:text-base">
-                    {slide.description}
+                  <p className="mt-4 max-w-md text-sm leading-relaxed text-[#6B5E58] sm:text-base">
+                    {t(slide.description)}
                   </p>
                   <Link href={slide.href} className="mt-8 inline-flex">
                     <motion.span
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.98 }}
-                      className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-200/50"
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-6 py-3 text-sm font-semibold text-[#FAF7F2] shadow-lg shadow-[#5C0A0A]/25"
                     >
-                      {slide.cta}
+                      {t(slide.cta)}
                       <FiArrowRight className="h-4 w-4" />
                     </motion.span>
                   </Link>
@@ -160,16 +179,16 @@ const Banner = () => {
                     aria-label={`Go to slide ${i + 1}`}
                     className={`h-2 rounded-full transition-all duration-300 ${
                       i === index
-                        ? "w-8 bg-linear-to-r from-rose-400 to-pink-500"
-                        : "w-2 bg-rose-200 hover:bg-rose-300"
+                        ? "w-8 bg-gradient-to-r from-[#5C0A0A] to-[#C9B896]"
+                        : "w-2 bg-[#E8DFD8] hover:bg-[#C9B896]"
                     }`}
                   />
                 ))}
               </div>
             </div>
 
-            {/* Visual panel */}
-            <div className="relative hidden min-h-90 overflow-hidden lg:block">
+            {/* Visual — desktop */}
+            <div className="relative hidden min-h-[360px] overflow-hidden lg:block">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={slide.id}
@@ -177,9 +196,8 @@ const Banner = () => {
                   animate={{ opacity: 1, scale: 1, x: 0 }}
                   exit={{ opacity: 0, scale: 1.03, x: -16 }}
                   transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className={`absolute inset-0 bg-linear-to-br ${slide.bg}`}
+                  className={`absolute inset-0 bg-gradient-to-br ${slide.bg}`}
                 >
-                  {/* Roses behind product */}
                   {roseLayout
                     .filter((r) => r.z < 15)
                     .map((r, i) => (
@@ -219,17 +237,16 @@ const Banner = () => {
                       </motion.div>
                     ))}
 
-                  {/* Product — larger, centered */}
                   <motion.div
                     className="absolute inset-0 z-10 flex items-center justify-center px-6 py-8"
                     initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.08, duration: 0.5 }}
                   >
-                    <div className="relative h-[90%] w-full max-w-85">
+                    <div className="relative h-[90%] w-full max-w-[340px]">
                       <Image
                         src={slide.productImg}
-                        alt={slide.title}
+                        alt={t(slide.title)}
                         fill
                         priority
                         className="object-contain drop-shadow-2xl"
@@ -238,7 +255,6 @@ const Banner = () => {
                     </div>
                   </motion.div>
 
-                  {/* Roses in front */}
                   {roseLayout
                     .filter((r) => r.z >= 15)
                     .map((r, i) => (
@@ -278,15 +294,15 @@ const Banner = () => {
                       </motion.div>
                     ))}
 
-                  <div className="absolute bottom-5 right-5 z-30 rounded-2xl border border-white/50 bg-white/45 px-4 py-2 text-xs font-medium text-gray-700 backdrop-blur-md">
-                    Maikada Collection
+                  <div className="absolute bottom-5 right-5 z-30 rounded-2xl border border-[#E8DFD8]/80 bg-white/60 px-4 py-2 text-xs font-medium text-[#1C1412] backdrop-blur-md">
+                    {lang === "bn" ? "মাইকাদা কালেকশন" : "Maikada Collection"}
                   </div>
                 </motion.div>
               </AnimatePresence>
             </div>
 
-            {/* Mobile */}
-            <div className="relative flex min-h-70 items-center justify-center overflow-hidden bg-linear-to-b from-rose-50 to-white lg:hidden">
+            {/* Mobile visual */}
+            <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden bg-gradient-to-b from-[#F0E6E4] to-white lg:hidden">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={slide.id}
@@ -298,7 +314,7 @@ const Banner = () => {
                 >
                   <Image
                     src={slide.productImg}
-                    alt={slide.title}
+                    alt={t(slide.title)}
                     fill
                     className="object-contain drop-shadow-lg"
                     sizes="208px"
@@ -312,7 +328,7 @@ const Banner = () => {
           <button
             type="button"
             onClick={() => go("prev")}
-            className="absolute left-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-rose-100 bg-white/90 p-2.5 text-rose-400 shadow-md transition hover:bg-white hover:text-rose-500 sm:left-4"
+            className="absolute left-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-[#E8DFD8] bg-white/90 p-2.5 text-[#5C0A0A] shadow-md transition hover:bg-white hover:text-[#7A1212] sm:left-4"
             aria-label="Previous slide"
           >
             <FiChevronLeft className="h-5 w-5" />
@@ -320,7 +336,7 @@ const Banner = () => {
           <button
             type="button"
             onClick={() => go("next")}
-            className="absolute right-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-rose-100 bg-white/90 p-2.5 text-rose-400 shadow-md transition hover:bg-white hover:text-rose-500 sm:right-4"
+            className="absolute right-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-[#E8DFD8] bg-white/90 p-2.5 text-[#5C0A0A] shadow-md transition hover:bg-white hover:text-[#7A1212] sm:right-4"
             aria-label="Next slide"
           >
             <FiChevronRight className="h-5 w-5" />

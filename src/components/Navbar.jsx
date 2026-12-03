@@ -14,12 +14,12 @@ import {
   FiUser,
   FiLogOut,
   FiLayout,
+  FiPackage,
 } from "react-icons/fi";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { authClient } from "@/lib/auth-client";
-
-const LANG_KEY = "maikada_lang";
 
 const copy = {
   en: {
@@ -35,6 +35,8 @@ const copy = {
     wishlist: "Wishlist",
     signIn: "Sign In",
     dashboard: "Dashboard",
+    myOrders: "My Orders",
+    trackOrder: "Track Order",
     signOut: "Sign Out",
   },
   bn: {
@@ -50,6 +52,8 @@ const copy = {
     wishlist: "উইশলিস্ট",
     signIn: "সাইন ইন",
     dashboard: "ড্যাশবোর্ড",
+    myOrders: "আমার অর্ডার",
+    trackOrder: "অর্ডার ট্র্যাক",
     signOut: "সাইন আউট",
   },
 };
@@ -63,17 +67,18 @@ const Navbar = () => {
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [lang, setLang] = useState("en");
   const [accountOpen, setAccountOpen] = useState(false);
   const inputRef = useRef(null);
   const accountRef = useRef(null);
 
   const { totalItems } = useCart();
   const { totalWish } = useWishlist();
+  const { lang, setLang } = useLanguage();
 
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
-  const isAdmin = user?.role === "admin";
+  const role = user?.role || "buyer";
+  const isAdmin = role === "admin";
   const isLoggedIn = Boolean(user);
 
   const t = copy[lang] || copy.en;
@@ -87,14 +92,10 @@ const Navbar = () => {
     { name: t.outfits, href: "/products?category=outfits" },
   ];
 
+  const dashboardHref = isAdmin ? "/dashboard/admin" : "/dashboard/buyer";
+
   useEffect(() => {
     setMounted(true);
-    try {
-      const saved = localStorage.getItem(LANG_KEY);
-      if (saved === "bn" || saved === "en") setLang(saved);
-    } catch {
-      /* ignore */
-    }
   }, []);
 
   useEffect(() => {
@@ -118,18 +119,6 @@ const Navbar = () => {
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
-
-  const setLanguage = (next) => {
-    setLang(next);
-    try {
-      localStorage.setItem(LANG_KEY, next);
-    } catch {
-      /* ignore */
-    }
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = next === "bn" ? "bn" : "en";
-    }
-  };
 
   const isActive = (href) => {
     if (href === "/") return pathname === "/";
@@ -178,7 +167,7 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 border-b border-[#E8DFD8]/90 bg-[#F7F3EE]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-        {/* Logo — public/logo.png */}
+        {/* Logo */}
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <span className="relative h-10 w-10 overflow-hidden rounded-xl shadow-sm shadow-[#5C0A0A]/20 sm:h-11 sm:w-11">
             <Image
@@ -228,10 +217,11 @@ const Navbar = () => {
 
         {/* Actions */}
         <div className="flex items-center gap-0.5 sm:gap-1">
+          {/* EN / BN */}
           <div className="mr-0.5 flex items-center rounded-lg border border-[#E8DFD8] bg-white/80 p-0.5 text-[11px] font-semibold">
             <button
               type="button"
-              onClick={() => setLanguage("en")}
+              onClick={() => setLang("en")}
               className={`rounded-md px-2 py-1 transition ${
                 lang === "en"
                   ? "bg-[#5C0A0A] text-[#FAF7F2]"
@@ -242,7 +232,7 @@ const Navbar = () => {
             </button>
             <button
               type="button"
-              onClick={() => setLanguage("bn")}
+              onClick={() => setLang("bn")}
               className={`rounded-md px-2 py-1 transition ${
                 lang === "bn"
                   ? "bg-[#5C0A0A] text-[#FAF7F2]"
@@ -294,6 +284,7 @@ const Navbar = () => {
             ) : null}
           </Link>
 
+          {/* Account */}
           <div className="relative hidden sm:block" ref={accountRef}>
             {!mounted || isPending ? (
               <span className="inline-flex rounded-xl p-2.5 text-[#C9B896]">
@@ -315,21 +306,42 @@ const Navbar = () => {
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 6 }}
-                      className="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-[#E8DFD8] bg-white py-1 shadow-lg shadow-[#5C0A0A]/10"
+                      className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-[#E8DFD8] bg-white py-1 shadow-lg shadow-[#5C0A0A]/10"
                     >
                       <p className="truncate border-b border-[#E8DFD8] px-3 py-2 text-xs text-[#6B5E58]">
                         {user?.email || user?.name}
                       </p>
-                      {isAdmin && (
-                        <Link
-                          href="/dashboard/admin"
-                          onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2 px-3 py-2.5 text-sm text-[#1C1412] hover:bg-[#F0E6E4]"
-                        >
-                          <FiLayout className="h-4 w-4 text-[#5C0A0A]" />
-                          {t.dashboard}
-                        </Link>
+
+                      <Link
+                        href={dashboardHref}
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2 px-3 py-2.5 text-sm text-[#1C1412] hover:bg-[#F0E6E4]"
+                      >
+                        <FiLayout className="h-4 w-4 text-[#5C0A0A]" />
+                        {t.dashboard}
+                      </Link>
+
+                      {!isAdmin && (
+                        <>
+                          <Link
+                            href="/dashboard/buyer/orders"
+                            onClick={() => setAccountOpen(false)}
+                            className="flex items-center gap-2 px-3 py-2.5 text-sm text-[#1C1412] hover:bg-[#F0E6E4]"
+                          >
+                            <FiPackage className="h-4 w-4 text-[#5C0A0A]" />
+                            {t.myOrders}
+                          </Link>
+                          <Link
+                            href="/track-order"
+                            onClick={() => setAccountOpen(false)}
+                            className="flex items-center gap-2 px-3 py-2.5 text-sm text-[#1C1412] hover:bg-[#F0E6E4]"
+                          >
+                            <FiPackage className="h-4 w-4 text-[#C9B896]" />
+                            {t.trackOrder}
+                          </Link>
+                        </>
                       )}
+
                       <button
                         type="button"
                         onClick={handleSignOut}
@@ -364,6 +376,7 @@ const Navbar = () => {
         </div>
       </div>
 
+      {/* Search */}
       <AnimatePresence>
         {searchOpen && (
           <motion.div
@@ -397,6 +410,7 @@ const Navbar = () => {
         )}
       </AnimatePresence>
 
+      {/* Mobile */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -447,28 +461,47 @@ const Navbar = () => {
                 {mounted && totalWish > 0 ? ` (${totalWish})` : ""}
               </Link>
 
-              {mounted && !isPending && isLoggedIn && isAdmin && (
-                <Link
-                  href="/dashboard/admin"
-                  onClick={() => setOpen(false)}
-                  className="rounded-xl px-4 py-3 text-sm font-medium text-[#5C0A0A]"
-                >
-                  {t.dashboard}
-                </Link>
+              {/* Guest can still track */}
+              <Link
+                href="/track-order"
+                onClick={() => setOpen(false)}
+                className="rounded-xl px-4 py-3 text-sm font-medium text-[#6B5E58]"
+              >
+                {t.trackOrder}
+              </Link>
+
+              {mounted && !isPending && isLoggedIn && (
+                <>
+                  <Link
+                    href={dashboardHref}
+                    onClick={() => setOpen(false)}
+                    className="rounded-xl px-4 py-3 text-sm font-medium text-[#5C0A0A]"
+                  >
+                    {t.dashboard}
+                  </Link>
+                  {!isAdmin && (
+                    <Link
+                      href="/dashboard/buyer/orders"
+                      onClick={() => setOpen(false)}
+                      className="rounded-xl px-4 py-3 text-sm font-medium text-[#5C0A0A]"
+                    >
+                      {t.myOrders}
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      handleSignOut();
+                    }}
+                    className="rounded-xl px-4 py-3 text-left text-sm font-medium text-red-600"
+                  >
+                    {t.signOut}
+                  </button>
+                </>
               )}
 
-              {mounted && !isPending && isLoggedIn ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    handleSignOut();
-                  }}
-                  className="rounded-xl px-4 py-3 text-left text-sm font-medium text-red-600"
-                >
-                  {t.signOut}
-                </button>
-              ) : mounted && !isPending ? (
+              {mounted && !isPending && !isLoggedIn && (
                 <Link
                   href="/signin"
                   onClick={() => setOpen(false)}
@@ -476,10 +509,10 @@ const Navbar = () => {
                 >
                   {t.signIn}
                 </Link>
-              ) : null}
+              )}
             </nav>
           </motion.div>
-        )}-
+        )}
       </AnimatePresence>
     </header>
   );
