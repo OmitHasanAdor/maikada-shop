@@ -1,83 +1,136 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import toast from "react-hot-toast";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import {
   FiHome,
   FiPackage,
-  FiTag,
   FiShoppingBag,
   FiUsers,
-  FiSettings,
   FiLogOut,
   FiHeart,
   FiUser,
-  FiBarChart2,
 } from "react-icons/fi";
-import { GiClothes } from "react-icons/gi";
+import { useLanguage } from "@/context/LanguageContext";
 
 const menuItems = {
   admin: [
-    { name: "Dashboard", href: "/dashboard/admin", icon: FiHome },
-    { name: "Products", href: "/dashboard/admin/products", icon: FiPackage },
-    // { name: "Categories", href: "/dashboard/admin/categories", icon: FiTag },
-    { name: "Orders", href: "/dashboard/admin/orders", icon: FiShoppingBag },
-    { name: "Customers", href: "/dashboard/admin/customers", icon: FiUsers },
-    // { name: "Analytics", href: "/dashboard/admin/analytics", icon: FiBarChart2 },
-    // { name: "Settings", href: "/dashboard/admin/settings", icon: FiSettings },
+    {
+      name: { en: "Dashboard", bn: "ড্যাশবোর্ড" },
+      href: "/dashboard/admin",
+      icon: FiHome,
+    },
+    {
+      name: { en: "Products", bn: "প্রোডাক্ট" },
+      href: "/dashboard/admin/products",
+      icon: FiPackage,
+    },
+    {
+      name: { en: "Orders", bn: "অর্ডার" },
+      href: "/dashboard/admin/orders",
+      icon: FiShoppingBag,
+    },
+    {
+      name: { en: "Customers", bn: "কাস্টমার" },
+      href: "/dashboard/admin/customers",
+      icon: FiUsers,
+    },
   ],
   buyer: [
-    { name: "Dashboard", href: "/dashboard/buyer", icon: FiHome },
-    { name: "My Orders", href: "/dashboard/buyer/orders", icon: FiShoppingBag },
-    { name: "Wishlist", href: "/dashboard/buyer/wishlist", icon: FiHeart },
-    { name: "Profile", href: "/dashboard/buyer/profile", icon: FiUser },
+    {
+      name: { en: "Dashboard", bn: "ড্যাশবোর্ড" },
+      href: "/dashboard/buyer",
+      icon: FiHome,
+    },
+    {
+      name: { en: "My Orders", bn: "আমার অর্ডার" },
+      href: "/dashboard/buyer/orders",
+      icon: FiShoppingBag,
+    },
+    {
+      name: { en: "Wishlist", bn: "উইশলিস্ট" },
+      href: "/wishlist",
+      icon: FiHeart,
+    },
+    {
+      name: { en: "Track Order", bn: "অর্ডার ট্র্যাক" },
+      href: "/track-order",
+      icon: FiPackage,
+    },
+    {
+      name: { en: "Profile", bn: "প্রোফাইল" },
+      href: "/dashboard/buyer/profile",
+      icon: FiUser,
+    },
   ],
 };
 
 const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
   const pathname = usePathname();
-  const items = menuItems[role] || menuItems.buyer;
   const router = useRouter();
+  const { lang, t } = useLanguage();
+  const items = menuItems[role] || menuItems.buyer;
 
   const handleLogout = async () => {
     try {
       await authClient.signOut({
         fetchOptions: {
           onSuccess: () => {
-            toast.success("Logged out successfully");
+            toast.success(
+              lang === "bn" ? "সফলভাবে লগ আউট" : "Logged out successfully"
+            );
             router.push("/signin");
           },
         },
       });
     } catch (error) {
       console.error("Logout error:", error);
-      toast.error("Failed to logout");
+      toast.error(lang === "bn" ? "লগ আউট ব্যর্থ" : "Failed to logout");
     }
   };
 
   return (
-    <aside className="flex w-full min-h-screen flex-col border-r border-rose-100 bg-white md:w-64">
+    <aside className="flex min-h-screen w-full flex-col border-r border-[#E8DFD8] bg-white md:w-64">
       {/* Logo */}
-      <div className="flex items-center gap-3 border-b border-rose-100 px-6 py-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-rose-400 to-pink-500 shadow-md">
-          <GiClothes className="text-lg text-white" />
-        </div>
-        <div>
-          <h2 className="text-lg font-bold text-gray-800">Maikada</h2>
-          <p className="text-xs capitalize text-rose-500">{role} Panel</p>
-        </div>
+      <div className="flex items-center gap-3 border-b border-[#E8DFD8] px-6 py-5">
+        <Link href="/" className="flex items-center gap-3">
+          <span className="relative h-10 w-10 overflow-hidden rounded-xl shadow-md shadow-[#5C0A0A]/20">
+            <Image
+              src="/logo.png"
+              alt="Maikada"
+              fill
+              className="object-cover"
+              sizes="40px"
+            />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-[#1C1412]">Maikada</h2>
+            <p className="text-xs capitalize text-[#5C0A0A]">
+              {role === "admin"
+                ? lang === "bn"
+                  ? "অ্যাডমিন প্যানেল"
+                  : "Admin Panel"
+                : lang === "bn"
+                  ? "বায়ার প্যানেল"
+                  : "Buyer Panel"}
+            </p>
+          </div>
+        </Link>
       </div>
 
-      {/* User Info */}
-      <div className="border-b border-rose-100 px-5 py-4">
-        <p className="truncate text-sm font-semibold text-gray-800">{userName}</p>
-        <p className="mt-0.5 truncate text-xs text-gray-500">{userEmail}</p>
+      {/* User */}
+      <div className="border-b border-[#E8DFD8] px-5 py-4">
+        <p className="truncate text-sm font-semibold text-[#1C1412]">
+          {userName}
+        </p>
+        <p className="mt-0.5 truncate text-xs text-[#6B5E58]">{userEmail}</p>
       </div>
 
-      {/* Navigation */}
+      {/* Nav */}
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {items.map((item) => {
           const isActive =
@@ -85,20 +138,21 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
               ? pathname === item.href
               : pathname === item.href || pathname.startsWith(item.href + "/");
           const Icon = item.icon;
+          const label = t(item.name);
 
           return (
-            <Link key={item.name} href={item.href}>
+            <Link key={item.href} href={item.href}>
               <motion.div
                 whileHover={{ x: 4 }}
                 whileTap={{ scale: 0.98 }}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
                   isActive
-                    ? "bg-linear-to-r from-rose-400 to-pink-500 text-white shadow-md"
-                    : "text-gray-600 hover:bg-rose-50"
+                    ? "bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] text-[#FAF7F2] shadow-md shadow-[#5C0A0A]/20"
+                    : "text-[#6B5E58] hover:bg-[#F0E6E4]"
                 }`}
               >
                 <Icon className="h-5 w-5" />
-                <span>{item.name}</span>
+                <span>{label}</span>
               </motion.div>
             </Link>
           );
@@ -106,13 +160,14 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
       </nav>
 
       {/* Logout */}
-      <div className="border-t border-rose-100 px-3 py-4">
+      <div className="border-t border-[#E8DFD8] px-3 py-4">
         <button
+          type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-red-500 transition-colors hover:bg-red-50"
+          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
         >
           <FiLogOut className="h-5 w-5" />
-          <span>Logout</span>
+          <span>{lang === "bn" ? "লগ আউট" : "Logout"}</span>
         </button>
       </div>
     </aside>

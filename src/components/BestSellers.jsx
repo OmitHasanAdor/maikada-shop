@@ -3,27 +3,30 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import ProductCard from "./ProductCard";
+import { useLanguage } from "@/context/LanguageContext";
 
 const BestSellers = ({ products = [] }) => {
+  const { lang } = useLanguage();
+
   if (!products.length) return null;
 
   return (
-    <section className="bg-white py-12 sm:py-16">
+    <section className="bg-[#FFFCFA] py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-rose-400">
-              Handpicked
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#C9B896]">
+              {lang === "bn" ? "বাছাইকৃত" : "Handpicked"}
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-gray-800 sm:text-3xl">
-              BestSellers
+            <h2 className="mt-1 text-2xl font-bold text-[#1C1412] sm:text-3xl">
+              {lang === "bn" ? "বেস্ট সেলার" : "Best Sellers"}
             </h2>
           </div>
           <Link
             href="/products?bestseller=true"
-            className="text-sm font-medium text-rose-500 hover:underline"
+            className="text-sm font-medium text-[#5C0A0A] hover:underline"
           >
-            View all
+            {lang === "bn" ? "সব দেখুন" : "View all"}
           </Link>
         </div>
 
