@@ -7,7 +7,7 @@ function DetailsFallback() {
   return (
     <div className="min-h-screen bg-[#FBF8F1]">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 lg:grid-cols-2">
-        <div className="aspect-[3/4] animate-pulse rounded-3xl bg-rose-100/60" />
+        <div className="aspect-3/4 animate-pulse rounded-3xl bg-rose-100/60" />
         <div className="space-y-4">
           <div className="h-6 w-24 animate-pulse rounded bg-rose-100/60" />
           <div className="h-10 w-3/4 animate-pulse rounded bg-rose-100/60" />

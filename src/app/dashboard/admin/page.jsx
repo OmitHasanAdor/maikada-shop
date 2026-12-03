@@ -86,7 +86,7 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
                 <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${card.color} text-white shadow-md`}
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br ${card.color} text-white shadow-md`}
                 >
                   <Icon className="h-5 w-5" />
                 </div>
@@ -101,7 +101,7 @@ export default function AdminDashboardPage() {
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             href="/dashboard/admin/orders"
-            className="rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 px-4 py-2.5 text-sm font-semibold text-white"
+            className="rounded-xl bg-linear-to-r from-rose-400 to-pink-500 px-4 py-2.5 text-sm font-semibold text-white"
           >
             Manage orders
           </Link>

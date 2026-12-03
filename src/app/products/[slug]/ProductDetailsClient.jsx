@@ -51,7 +51,7 @@ export default function ProductDetailsClient({ product }) {
           {/* ===== Gallery ===== */}
           <div>
             <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
-              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm sm:flex-1">
+              <div className="relative aspect-3/4 w-full overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm sm:flex-1">
                 {mainSrc ? (
                   <Image
                     src={mainSrc}
@@ -246,7 +246,7 @@ export default function ProductDetailsClient({ product }) {
                 className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold ${
                   outOfStock
                     ? "cursor-not-allowed bg-gray-200 text-gray-500"
-                    : "bg-gradient-to-r from-rose-400 to-pink-500 text-white shadow-lg shadow-rose-200/50"
+                    : "bg-linear-to-r from-rose-400 to-pink-500 text-white shadow-lg shadow-rose-200/50"
                 }`}
               >
                 <FiShoppingBag className="h-4 w-4" />

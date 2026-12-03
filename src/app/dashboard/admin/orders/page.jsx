@@ -84,7 +84,7 @@ export default function AdminOrdersPage() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-rose-100 bg-white shadow-sm">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-180 text-left text-sm">
             <thead>
               <tr className="border-b border-rose-50 bg-[#FBF8F1]/80 text-xs uppercase tracking-wider text-gray-400">
                 <th className="px-4 py-3 font-medium">Order</th>

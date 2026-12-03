@@ -14,7 +14,7 @@ const WhatIsMaikada = () => {
           initial={{ scale: 0.85, opacity: 0 }}
           whileInView={{ scale: 1, opacity: 1 }}
           viewport={{ once: true }}
-          className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 shadow-lg shadow-rose-200/50"
+          className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-rose-400 to-pink-500 shadow-lg shadow-rose-200/50"
         >
           <GiClothes className="text-2xl text-white" />
         </motion.div>

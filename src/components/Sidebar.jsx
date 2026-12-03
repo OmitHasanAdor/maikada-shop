@@ -62,7 +62,7 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
     <aside className="flex w-full min-h-screen flex-col border-r border-rose-100 bg-white md:w-64">
       {/* Logo */}
       <div className="flex items-center gap-3 border-b border-rose-100 px-6 py-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-400 to-pink-500 shadow-md">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-rose-400 to-pink-500 shadow-md">
           <GiClothes className="text-lg text-white" />
         </div>
         <div>
@@ -93,7 +93,7 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
                 whileTap={{ scale: 0.98 }}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
                   isActive
-                    ? "bg-gradient-to-r from-rose-400 to-pink-500 text-white shadow-md"
+                    ? "bg-linear-to-r from-rose-400 to-pink-500 text-white shadow-md"
                     : "text-gray-600 hover:bg-rose-50"
                 }`}
               >

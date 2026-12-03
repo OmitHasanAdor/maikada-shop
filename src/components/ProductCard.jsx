@@ -28,7 +28,7 @@ const ProductCard = ({ product }) => {
       className="group overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm shadow-rose-50 transition hover:shadow-md hover:shadow-rose-100"
     >
       <Link href={`/products/${product.slug}`} className="block">
-        <div className="relative aspect-[3/4] overflow-hidden bg-rose-50/50">
+        <div className="relative aspect-3/4 overflow-hidden bg-rose-50/50">
           {img ? (
             <Image
               src={img}
@@ -108,7 +108,7 @@ const ProductCard = ({ product }) => {
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
               outOfStock
                 ? "cursor-not-allowed bg-gray-200 text-gray-500"
-                : "bg-gradient-to-r from-rose-400 to-pink-500 text-white shadow-sm hover:opacity-95"
+                : "bg-linear-to-r from-rose-400 to-pink-500 text-white shadow-sm hover:opacity-95"
             }`}
           >
             <FiShoppingBag className="h-3.5 w-3.5" />

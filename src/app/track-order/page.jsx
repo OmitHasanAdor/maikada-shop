@@ -94,7 +94,7 @@ function TrackOrderContent() {
     <div className="min-h-screen bg-[#FBF8F1]">
       <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 shadow-md shadow-rose-200/50">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-rose-400 to-pink-500 shadow-md shadow-rose-200/50">
             <FiPackage className="h-7 w-7 text-white" />
           </div>
           <h1 className="mt-4 text-2xl font-bold text-gray-800">
@@ -123,7 +123,7 @@ function TrackOrderContent() {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60"
+            className="rounded-xl bg-linear-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60"
           >
             {loading ? "Searching..." : "Track"}
           </button>
@@ -167,7 +167,7 @@ function TrackOrderContent() {
                         <div
                           className={`flex h-9 w-9 items-center justify-center rounded-full ${
                             done
-                              ? "bg-gradient-to-br from-rose-400 to-pink-500 text-white"
+                              ? "bg-linear-to-br from-rose-400 to-pink-500 text-white"
                               : "bg-rose-50 text-rose-200"
                           }`}
                         >
@@ -187,7 +187,7 @@ function TrackOrderContent() {
                 <div className="relative -mt-12 mb-8 px-[12%] sm:px-[14%]">
                   <div className="h-0.5 bg-rose-100" />
                   <div
-                    className="absolute left-[12%] top-0 h-0.5 bg-gradient-to-r from-rose-400 to-pink-500 transition-all duration-500 sm:left-[14%]"
+                    className="absolute left-[12%] top-0 h-0.5 bg-linear-to-r from-rose-400 to-pink-500 transition-all duration-500 sm:left-[14%]"
                     style={{
                       width:
                         activeStep <= 0

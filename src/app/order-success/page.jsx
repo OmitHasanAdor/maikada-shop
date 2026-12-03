@@ -12,7 +12,7 @@ function SuccessContent() {
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center bg-[#FBF8F1] px-4">
       <div className="w-full max-w-md rounded-3xl border border-rose-100 bg-white p-8 text-center shadow-lg shadow-rose-100/40">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-pink-500 shadow-md shadow-rose-200/50">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-linear-to-br from-rose-400 to-pink-500 shadow-md shadow-rose-200/50">
           <FiCheckCircle className="h-8 w-8 text-white" />
         </div>
 
@@ -47,7 +47,7 @@ function SuccessContent() {
           </Link>
           <Link
             href="/products"
-            className="rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 px-5 py-3 text-sm font-semibold text-white shadow-md"
+            className="rounded-xl bg-linear-to-r from-rose-400 to-pink-500 px-5 py-3 text-sm font-semibold text-white shadow-md"
           >
             Continue shopping
           </Link>

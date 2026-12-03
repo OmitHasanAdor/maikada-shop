@@ -94,7 +94,7 @@ export default function CheckoutPage() {
         </p>
         <Link
           href="/products"
-          className="mt-6 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white"
+          className="mt-6 rounded-xl bg-linear-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white"
         >
           Browse Products
         </Link>
@@ -198,7 +198,7 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-200/50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-xl bg-linear-to-r from-rose-400 to-pink-500 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-200/50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Placing order..." : "Place Order (COD)"}
             </button>

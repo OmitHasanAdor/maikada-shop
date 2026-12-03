@@ -115,7 +115,7 @@ const Banner = () => {
 
       <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <div className="relative overflow-hidden rounded-3xl border border-rose-100 bg-white/70 shadow-xl shadow-rose-100/40 backdrop-blur-sm">
-          <div className="grid min-h-[420px] grid-cols-1 lg:min-h-[520px] lg:grid-cols-2">
+          <div className="grid min-h-105 grid-cols-1 lg:min-h-130 lg:grid-cols-2">
             {/* Text */}
             <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-12">
               <AnimatePresence mode="wait">
@@ -142,7 +142,7 @@ const Banner = () => {
                     <motion.span
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.98 }}
-                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-200/50"
+                      className="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-200/50"
                     >
                       {slide.cta}
                       <FiArrowRight className="h-4 w-4" />
@@ -160,7 +160,7 @@ const Banner = () => {
                     aria-label={`Go to slide ${i + 1}`}
                     className={`h-2 rounded-full transition-all duration-300 ${
                       i === index
-                        ? "w-8 bg-gradient-to-r from-rose-400 to-pink-500"
+                        ? "w-8 bg-linear-to-r from-rose-400 to-pink-500"
                         : "w-2 bg-rose-200 hover:bg-rose-300"
                     }`}
                   />
@@ -169,7 +169,7 @@ const Banner = () => {
             </div>
 
             {/* Visual panel */}
-            <div className="relative hidden min-h-[360px] overflow-hidden lg:block">
+            <div className="relative hidden min-h-90 overflow-hidden lg:block">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={slide.id}
@@ -177,7 +177,7 @@ const Banner = () => {
                   animate={{ opacity: 1, scale: 1, x: 0 }}
                   exit={{ opacity: 0, scale: 1.03, x: -16 }}
                   transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className={`absolute inset-0 bg-gradient-to-br ${slide.bg}`}
+                  className={`absolute inset-0 bg-linear-to-br ${slide.bg}`}
                 >
                   {/* Roses behind product */}
                   {roseLayout
@@ -226,7 +226,7 @@ const Banner = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.08, duration: 0.5 }}
                   >
-                    <div className="relative h-[90%] w-full max-w-[340px]">
+                    <div className="relative h-[90%] w-full max-w-85">
                       <Image
                         src={slide.productImg}
                         alt={slide.title}
@@ -286,7 +286,7 @@ const Banner = () => {
             </div>
 
             {/* Mobile */}
-            <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden bg-gradient-to-b from-rose-50 to-white lg:hidden">
+            <div className="relative flex min-h-70 items-center justify-center overflow-hidden bg-linear-to-b from-rose-50 to-white lg:hidden">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={slide.id}
