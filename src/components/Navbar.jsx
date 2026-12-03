@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -14,7 +15,6 @@ import {
   FiLogOut,
   FiLayout,
 } from "react-icons/fi";
-import { GiClothes } from "react-icons/gi";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { authClient } from "@/lib/auth-client";
@@ -178,12 +178,19 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 border-b border-[#E8DFD8]/90 bg-[#F7F3EE]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
+        {/* Logo — public/logo.png */}
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#5C0A0A] to-[#7A1212] shadow-md shadow-[#5C0A0A]/25">
-            <GiClothes className="text-lg text-[#FAF7F2]" />
-          </div>
-          <span className="text-lg font-bold tracking-tight text-[#1C1412]">
+          <span className="relative h-10 w-10 overflow-hidden rounded-xl shadow-sm shadow-[#5C0A0A]/20 sm:h-11 sm:w-11">
+            <Image
+              src="/logo.png"
+              alt="Maikada"
+              fill
+              priority
+              className="object-cover"
+              sizes="44px"
+            />
+          </span>
+          <span className="hidden text-lg font-bold tracking-tight text-[#1C1412] sm:inline">
             Maikada
           </span>
         </Link>
@@ -221,7 +228,6 @@ const Navbar = () => {
 
         {/* Actions */}
         <div className="flex items-center gap-0.5 sm:gap-1">
-          {/* EN / BN */}
           <div className="mr-0.5 flex items-center rounded-lg border border-[#E8DFD8] bg-white/80 p-0.5 text-[11px] font-semibold">
             <button
               type="button"
@@ -288,7 +294,6 @@ const Navbar = () => {
             ) : null}
           </Link>
 
-          {/* Account: Sign in OR logged-in menu */}
           <div className="relative hidden sm:block" ref={accountRef}>
             {!mounted || isPending ? (
               <span className="inline-flex rounded-xl p-2.5 text-[#C9B896]">
@@ -338,7 +343,11 @@ const Navbar = () => {
                 </AnimatePresence>
               </>
             ) : (
-              <Link href="/signin" className={iconBtn(false)} aria-label="Sign in">
+              <Link
+                href="/signin"
+                className={iconBtn(false)}
+                aria-label="Sign in"
+              >
                 <FiUser className="h-5 w-5" />
               </Link>
             )}
@@ -355,7 +364,6 @@ const Navbar = () => {
         </div>
       </div>
 
-      {/* Search panel */}
       <AnimatePresence>
         {searchOpen && (
           <motion.div
@@ -389,7 +397,6 @@ const Navbar = () => {
         )}
       </AnimatePresence>
 
-      {/* Mobile menu */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -472,7 +479,7 @@ const Navbar = () => {
               ) : null}
             </nav>
           </motion.div>
-        )}
+        )}-
       </AnimatePresence>
     </header>
   );
