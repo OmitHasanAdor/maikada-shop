@@ -4,7 +4,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Suspense } from "react";
 import Providers from "@/components/Providers";
-import { Toaster } from "react-hot-toast";
+// import { Toaster } from "react-hot-toast";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -62,23 +62,6 @@ export default function RootLayout({ children }) {
           </Suspense>
           <main className="flex-1">{children}</main>
           <Footer />
-          <Toaster
-  position="top-center"
-  toastOptions={{
-    duration: 2500,
-    style: {
-      background: "#FFFCFA",
-      color: "#1C1412",
-      border: "1px solid #E8DFD8",
-    },
-    success: {
-      iconTheme: { primary: "#5C0A0A", secondary: "#FAF7F2" },
-    },
-    error: {
-      iconTheme: { primary: "#b54a4a", secondary: "#FAF7F2" },
-    },
-  }}
-/>
         </Providers>
       </body>
     </html>

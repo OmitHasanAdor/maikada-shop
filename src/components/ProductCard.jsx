@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "motion/react";
+import toast from "react-hot-toast";
 import { FiHeart, FiShoppingBag } from "react-icons/fi";
 import { getPrimaryImage, getPrice } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
@@ -22,6 +23,26 @@ const ProductCard = ({ product }) => {
   const wished = isInWishlist(product);
   const stock = Number(product.stock) || 0;
   const outOfStock = stock <= 0;
+
+  const handleAdd = () => {
+    if (outOfStock) return;
+    addToCart(product, { qty: 1 });
+    toast.success(lang === "bn" ? "কার্টে যোগ হয়েছে" : "Added to cart");
+  };
+
+  const handleWish = () => {
+    const adding = !wished;
+    toggleWishlist(product);
+    toast.success(
+      adding
+        ? lang === "bn"
+          ? "উইশলিস্টে যোগ হয়েছে"
+          : "Added to wishlist"
+        : lang === "bn"
+          ? "উইশলিস্ট থেকে সরানো হয়েছে"
+          : "Removed from wishlist"
+    );
+  };
 
   return (
     <motion.article
@@ -111,9 +132,7 @@ const ProductCard = ({ product }) => {
           <button
             type="button"
             disabled={outOfStock}
-            onClick={() => {
-              if (!outOfStock) addToCart(product, { qty: 1 });
-            }}
+            onClick={handleAdd}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
               outOfStock
                 ? "cursor-not-allowed bg-[#E8DFD8] text-[#6B5E58]"
@@ -131,7 +150,7 @@ const ProductCard = ({ product }) => {
           </button>
           <button
             type="button"
-            onClick={() => toggleWishlist(product)}
+            onClick={handleWish}
             className={`rounded-xl border p-2 transition ${
               wished
                 ? "border-[#5C0A0A] bg-[#F0E6E4] text-[#5C0A0A]"
