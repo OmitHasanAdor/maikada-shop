@@ -7,6 +7,7 @@ export const metadata = {
     template: "%s | Maikada Admin",
     default: "Admin Dashboard",
   },
+  description: "Maikada admin panel — manage products, orders and customers.",
   robots: { index: false, follow: false },
 };
 
@@ -27,7 +28,12 @@ async function AdminShell({ children }) {
 function AdminFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#FBF8F1]">
-      <p className="text-sm text-rose-400">Checking access...</p>
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#C9B896]/40 border-t-[#5C0A0A]" />
+        <p className="text-sm font-medium text-[#5C0A0A]">
+          Checking access...
+        </p>
+      </div>
     </div>
   );
 }

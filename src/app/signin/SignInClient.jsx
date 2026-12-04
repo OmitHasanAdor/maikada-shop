@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
+import toast from "react-hot-toast";
 import { FiMail, FiLock, FiEye, FiEyeOff } from "react-icons/fi";
 import { authClient } from "@/lib/auth-client";
 import { useLanguage } from "@/context/LanguageContext";
@@ -12,6 +13,8 @@ import { useLanguage } from "@/context/LanguageContext";
 export default function SignInClient() {
   const router = useRouter();
   const { lang } = useLanguage();
+  const isBn = lang === "bn";
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -34,12 +37,14 @@ export default function SignInClient() {
     setLoading(false);
 
     if (authError) {
-      setError(
-        authError.message ||
-          (lang === "bn" ? "সাইন ইন ব্যর্থ" : "Sign in failed")
-      );
+      const msg =
+        authError.message || (isBn ? "সাইন ইন ব্যর্থ" : "Sign in failed");
+      setError(msg);
+      toast.error(msg);
       return;
     }
+
+    toast.success(isBn ? "সফলভাবে সাইন ইন হয়েছে" : "Signed in successfully");
 
     const role = data?.user?.role || "buyer";
     if (role === "admin") {
@@ -82,10 +87,10 @@ export default function SignInClient() {
               />
             </motion.div>
             <h1 className="text-3xl font-bold tracking-tight text-[#1C1412]">
-              {lang === "bn" ? "ফিরে আসুন" : "Welcome Back"}
+              {isBn ? "ফিরে আসুন" : "Welcome Back"}
             </h1>
             <p className="mt-2 text-sm text-[#6B5E58]">
-              {lang === "bn"
+              {isBn
                 ? "মাইকাদা অ্যাকাউন্টে সাইন ইন করুন"
                 : "Sign in to your Maikada account"}
             </p>
@@ -110,7 +115,7 @@ export default function SignInClient() {
 
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-[#1C1412]">
-                  {lang === "bn" ? "ইমেইল" : "Email"}
+                  {isBn ? "ইমেইল" : "Email"}
                 </label>
                 <div className="relative">
                   <FiMail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
@@ -126,7 +131,7 @@ export default function SignInClient() {
 
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-[#1C1412]">
-                  {lang === "bn" ? "পাসওয়ার্ড" : "Password"}
+                  {isBn ? "পাসওয়ার্ড" : "Password"}
                 </label>
                 <div className="relative">
                   <FiLock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
@@ -136,9 +141,7 @@ export default function SignInClient() {
                     required
                     minLength={8}
                     placeholder={
-                      lang === "bn"
-                        ? "পাসওয়ার্ড লিখুন"
-                        : "Enter your password"
+                      isBn ? "পাসওয়ার্ড লিখুন" : "Enter your password"
                     }
                     className={`${inputClass} pr-11`}
                   />
@@ -146,6 +149,15 @@ export default function SignInClient() {
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#C9B896] hover:text-[#5C0A0A]"
+                    aria-label={
+                      showPassword
+                        ? isBn
+                          ? "পাসওয়ার্ড লুকান"
+                          : "Hide password"
+                        : isBn
+                          ? "পাসওয়ার্ড দেখান"
+                          : "Show password"
+                    }
                   >
                     {showPassword ? (
                       <FiEyeOff className="h-4 w-4" />
@@ -164,22 +176,22 @@ export default function SignInClient() {
                 className="w-full rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] py-3 text-sm font-semibold text-[#FAF7F2] shadow-lg shadow-[#5C0A0A]/25 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {loading
-                  ? lang === "bn"
+                  ? isBn
                     ? "সাইন ইন হচ্ছে..."
                     : "Signing in..."
-                  : lang === "bn"
+                  : isBn
                     ? "সাইন ইন"
                     : "Sign In"}
               </motion.button>
             </form>
 
             <p className="mt-6 text-center text-sm text-[#6B5E58]">
-              {lang === "bn" ? "অ্যাকাউন্ট নেই?" : "Don't have an account?"}{" "}
+              {isBn ? "অ্যাকাউন্ট নেই?" : "Don't have an account?"}{" "}
               <Link
                 href="/signup"
                 className="font-semibold text-[#5C0A0A] hover:underline"
               >
-                {lang === "bn" ? "সাইন আপ" : "Sign Up"}
+                {isBn ? "সাইন আপ" : "Sign Up"}
               </Link>
             </p>
           </motion.div>
