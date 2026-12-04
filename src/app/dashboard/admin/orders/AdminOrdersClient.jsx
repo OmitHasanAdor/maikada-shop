@@ -31,18 +31,19 @@ export default function AdminOrdersClient() {
   const [updating, setUpdating] = useState("");
 
   const statusLabel = (key) => {
-    const s = STATUSES.find((s) => s.key === key);
+    const s = STATUSES.find((x) => x.key === key);
     return s ? (isBn ? s.labelBn : s.labelEn) : key;
   };
 
   const load = () => {
     setLoading(true);
     getOrders()
-      .then(setOrders)
+      .then((data) => setOrders(Array.isArray(data) ? data : []))
       .catch((e) => {
         setError(e.message);
         toast.error(
-          e.message || (isBn ? "অর্ডার লোড করতে ব্যর্থ" : "Failed to load orders")
+          e.message ||
+            (isBn ? "অর্ডার লোড করতে ব্যর্থ" : "Failed to load orders")
         );
       })
       .finally(() => setLoading(false));
@@ -69,7 +70,8 @@ export default function AdminOrdersClient() {
     } catch (e) {
       setError(e.message);
       toast.error(
-        e.message || (isBn ? "স্ট্যাটাস আপডেট ব্যর্থ" : "Failed to update status")
+        e.message ||
+          (isBn ? "স্ট্যাটাস আপডেট ব্যর্থ" : "Failed to update status")
       );
     } finally {
       setUpdating("");
