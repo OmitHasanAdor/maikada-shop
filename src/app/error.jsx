@@ -29,7 +29,7 @@ export default function Error({ error, reset }) {
           initial={{ rotate: -12, scale: 0.8 }}
           animate={{ rotate: 0, scale: 1 }}
           transition={{ type: "spring", stiffness: 160 }}
-          className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[#5C0A0A] to-[#7A1212] shadow-xl shadow-[#5C0A0A]/30"
+          className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-linear-to-br from-[#5C0A0A] to-[#7A1212] shadow-xl shadow-[#5C0A0A]/30"
         >
           <FiAlertTriangle className="h-9 w-9 text-[#FAF7F2]" />
         </motion.div>

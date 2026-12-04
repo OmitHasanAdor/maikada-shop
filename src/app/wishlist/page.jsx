@@ -26,7 +26,7 @@ export default function WishlistPage() {
         <p className="mt-2 text-sm text-gray-500">Save items you love for later.</p>
         <Link
           href="/products"
-          className="mt-6 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white shadow-md"
+          className="mt-6 rounded-xl bg-linear-to-r from-rose-400 to-pink-500 px-6 py-3 text-sm font-semibold text-white shadow-md"
         >
           Browse Products
         </Link>
@@ -50,7 +50,7 @@ export default function WishlistPage() {
               key={item.id}
               className="overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm"
             >
-              <Link href={`/products/${item.slug}`} className="relative block aspect-[3/4] bg-rose-50">
+              <Link href={`/products/${item.slug}`} className="relative block aspect-3/4 bg-rose-50">
                 {item.image && (
                   <Image
                     src={item.image}
@@ -84,7 +84,7 @@ export default function WishlistPage() {
                         images: [item.image],
                       })
                     }
-                    className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 py-2 text-xs font-semibold text-white"
+                    className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-linear-to-r from-rose-400 to-pink-500 py-2 text-xs font-semibold text-white"
                   >
                     <FiShoppingBag className="h-3.5 w-3.5" />
                     Add
