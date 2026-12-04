@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import ProductsContent from "./ProductsContent";
 
-export const dynamic = "force-dynamic";
+// export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Shop | Maikada",
