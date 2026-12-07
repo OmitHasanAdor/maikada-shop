@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -80,22 +79,19 @@ const roseLayout = [
     float: { y: [0, -10, 0], duration: 4.2 },
   },
   {
-    className:
-      "right-[6%] top-[22%] h-20 w-20 sm:h-24 sm:w-24 opacity-90",
+    className: "right-[6%] top-[22%] h-20 w-20 sm:h-24 sm:w-24 opacity-90",
     z: 5,
     rotate: 22,
     float: { y: [0, 8, 0], duration: 3.6 },
   },
   {
-    className:
-      "left-[4%] bottom-[18%] h-24 w-24 sm:h-28 sm:w-28 opacity-85",
+    className: "left-[4%] bottom-[18%] h-24 w-24 sm:h-28 sm:w-28 opacity-85",
     z: 5,
     rotate: 12,
     float: { y: [0, -7, 0], duration: 5 },
   },
   {
-    className:
-      "right-[10%] bottom-[12%] h-32 w-32 sm:h-36 sm:w-36",
+    className: "right-[10%] bottom-[12%] h-32 w-32 sm:h-36 sm:w-36",
     z: 25,
     rotate: -8,
     float: { y: [0, 9, 0], duration: 4.5 },
@@ -115,6 +111,12 @@ const roseLayout = [
   },
 ];
 
+const mobileRoses = [
+  { className: "absolute -left-1 top-6 z-0 h-14 w-14 opacity-80", rotate: -12 },
+  { className: "absolute -right-2 bottom-10 z-0 h-16 w-16 opacity-75", rotate: 18 },
+  { className: "absolute right-8 top-2 z-0 h-10 w-10 opacity-60", rotate: 8 },
+];
+
 const Banner = () => {
   const [index, setIndex] = useState(0);
   const { t, lang } = useLanguage();
@@ -123,7 +125,6 @@ const Banner = () => {
     const timer = setInterval(() => {
       setIndex((prev) => (prev + 1) % slides.length);
     }, 6000);
-
     return () => clearInterval(timer);
   }, []);
 
@@ -139,22 +140,14 @@ const Banner = () => {
 
   return (
     <section className="relative overflow-hidden bg-[#F7F3EE]">
-
-      {/* Background Decorations */}
       <div className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-[#5C0A0A]/10 blur-3xl" />
-
       <div className="pointer-events-none absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-[#C9B896]/20 blur-3xl" />
 
       <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-
-        {/* Main Banner */}
         <div className="relative overflow-hidden rounded-3xl border border-[#7A1212] bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] shadow-xl shadow-[#5C0A0A]/20">
-
           <div className="grid min-h-[420px] grid-cols-1 lg:min-h-[520px] lg:grid-cols-2">
-
-            {/* Text Section */}
+            {/* Text */}
             <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-12">
-
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${slide.id}-${lang}`}
@@ -163,28 +156,18 @@ const Banner = () => {
                   exit={{ opacity: 0, y: -16 }}
                   transition={{ duration: 0.45, ease: "easeOut" }}
                 >
-
-                  {/* Badge */}
                   <span className="mb-4 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-[#FAF7F2] backdrop-blur-sm">
                     {t(slide.badge)}
                   </span>
-
-                  {/* Subtitle */}
                   <p className="mb-2 text-sm font-medium uppercase tracking-widest text-[#D8BC8C]">
                     {t(slide.subtitle)}
                   </p>
-
-                  {/* Heading */}
                   <h1 className="text-3xl font-bold leading-tight tracking-tight text-[#FAF7F2] sm:text-4xl lg:text-5xl">
                     {t(slide.title)}
                   </h1>
-
-                  {/* Description */}
                   <p className="mt-4 max-w-md text-sm leading-relaxed text-[#F0E6E4] sm:text-base">
                     {t(slide.description)}
                   </p>
-
-                  {/* CTA Button */}
                   <Link href={slide.href} className="mt-8 inline-flex">
                     <motion.span
                       whileHover={{ scale: 1.03 }}
@@ -195,11 +178,9 @@ const Banner = () => {
                       <FiArrowRight className="h-4 w-4" />
                     </motion.span>
                   </Link>
-
                 </motion.div>
               </AnimatePresence>
 
-              {/* Slider Indicators */}
               <div className="mt-10 flex items-center gap-2">
                 {slides.map((s, i) => (
                   <button
@@ -215,26 +196,19 @@ const Banner = () => {
                   />
                 ))}
               </div>
-
             </div>
 
-            {/* Desktop Visual */}
+            {/* Desktop visual */}
             <div className="relative hidden min-h-[360px] overflow-hidden lg:block">
-
               <AnimatePresence mode="wait">
                 <motion.div
                   key={slide.id}
                   initial={{ opacity: 0, scale: 0.96, x: 20 }}
                   animate={{ opacity: 1, scale: 1, x: 0 }}
                   exit={{ opacity: 0, scale: 1.03, x: -16 }}
-                  transition={{
-                    duration: 0.55,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                   className="absolute inset-0 bg-gradient-to-br from-[#5C0A0A] via-[#6B1010] to-[#7A1212]"
                 >
-
-                  {/* Background Roses */}
                   {roseLayout
                     .filter((r) => r.z < 15)
                     .map((r, i) => (
@@ -274,7 +248,6 @@ const Banner = () => {
                       </motion.div>
                     ))}
 
-                  {/* Main Product Image */}
                   <motion.div
                     className="absolute inset-0 z-10 flex items-center justify-center px-6 py-8"
                     initial={{ opacity: 0, y: 18 }}
@@ -293,7 +266,6 @@ const Banner = () => {
                     </div>
                   </motion.div>
 
-                  {/* Foreground Roses */}
                   {roseLayout
                     .filter((r) => r.z >= 15)
                     .map((r, i) => (
@@ -333,21 +305,15 @@ const Banner = () => {
                       </motion.div>
                     ))}
 
-                  {/* Collection Label */}
                   <div className="absolute bottom-5 right-5 z-30 rounded-2xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-[#FAF7F2] backdrop-blur-md">
-                    {lang === "bn"
-                      ? "মাইকাদা কালেকশন"
-                      : "Maikada Collection"}
+                    {lang === "bn" ? "মাইকাদা কালেকশন" : "Maikada Collection"}
                   </div>
-
                 </motion.div>
               </AnimatePresence>
-
             </div>
 
-            {/* Mobile Visual */}
+            {/* Mobile visual + roses */}
             <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden bg-gradient-to-b from-[#6B1010] to-[#7A1212] lg:hidden">
-
               <AnimatePresence mode="wait">
                 <motion.div
                   key={slide.id}
@@ -355,24 +321,39 @@ const Banner = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.4 }}
-                  className="relative h-64 w-52"
+                  className="relative h-64 w-full max-w-[280px]"
                 >
-                  <Image
-                    src={slide.productImg}
-                    alt={t(slide.title)}
-                    fill
-                    className="object-contain drop-shadow-2xl"
-                    sizes="208px"
-                    priority
-                  />
+                  {mobileRoses.map((r, i) => (
+                    <div
+                      key={`m-rose-${slide.id}-${i}`}
+                      className={r.className}
+                      style={{ transform: `rotate(${r.rotate}deg)` }}
+                    >
+                      <Image
+                        src={slide.rose}
+                        alt=""
+                        fill
+                        className="object-contain drop-shadow-md"
+                        sizes="64px"
+                      />
+                    </div>
+                  ))}
+
+                  <div className="relative z-10 mx-auto h-64 w-52">
+                    <Image
+                      src={slide.productImg}
+                      alt={t(slide.title)}
+                      fill
+                      className="object-contain drop-shadow-2xl"
+                      sizes="208px"
+                      priority
+                    />
+                  </div>
                 </motion.div>
               </AnimatePresence>
-
             </div>
-
           </div>
 
-          {/* Previous Button */}
           <button
             type="button"
             onClick={() => go("prev")}
@@ -381,8 +362,6 @@ const Banner = () => {
           >
             <FiChevronLeft className="h-5 w-5" />
           </button>
-
-          {/* Next Button */}
           <button
             type="button"
             onClick={() => go("next")}
@@ -391,7 +370,6 @@ const Banner = () => {
           >
             <FiChevronRight className="h-5 w-5" />
           </button>
-
         </div>
       </div>
     </section>
