@@ -312,46 +312,114 @@ const Banner = () => {
               </AnimatePresence>
             </div>
 
-            {/* Mobile visual + roses */}
-            <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden bg-gradient-to-b from-[#6B1010] to-[#7A1212] lg:hidden">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={slide.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.4 }}
-                  className="relative h-64 w-full max-w-[280px]"
-                >
-                  {mobileRoses.map((r, i) => (
-                    <div
-                      key={`m-rose-${slide.id}-${i}`}
-                      className={r.className}
-                      style={{ transform: `rotate(${r.rotate}deg)` }}
-                    >
-                      <Image
-                        src={slide.rose}
-                        alt=""
-                        fill
-                        className="object-contain drop-shadow-md"
-                        sizes="64px"
-                      />
-                    </div>
-                  ))}
+          {/* Mobile visual + animated roses */}
+<div className="relative flex min-h-[280px] items-center justify-center overflow-hidden bg-gradient-to-b from-[#6B1010] to-[#7A1212] lg:hidden">
+  <AnimatePresence mode="wait">
+    <motion.div
+      key={slide.id}
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.4 }}
+      className="relative h-64 w-full max-w-[280px]"
+    >
+      {/* Rose 1 — back, left */}
+      <motion.div
+        className="absolute -left-1 top-4 z-0 h-14 w-14"
+        initial={{ opacity: 0, scale: 0.7 }}
+        animate={{
+          opacity: 0.85,
+          scale: 1,
+          y: [0, -8, 0],
+          rotate: [-12, -6, -12],
+        }}
+        transition={{
+          opacity: { duration: 0.4 },
+          scale: { duration: 0.4 },
+          y: { duration: 3.8, repeat: Infinity, ease: "easeInOut" },
+          rotate: { duration: 4.2, repeat: Infinity, ease: "easeInOut" },
+        }}
+      >
+        <Image
+          src={slide.rose}
+          alt=""
+          fill
+          className="object-contain drop-shadow-md"
+          sizes="56px"
+        />
+      </motion.div>
 
-                  <div className="relative z-10 mx-auto h-64 w-52">
-                    <Image
-                      src={slide.productImg}
-                      alt={t(slide.title)}
-                      fill
-                      className="object-contain drop-shadow-2xl"
-                      sizes="208px"
-                      priority
-                    />
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
+      {/* Rose 2 — back, right */}
+      <motion.div
+        className="absolute -right-2 bottom-8 z-0 h-16 w-16"
+        initial={{ opacity: 0, scale: 0.7 }}
+        animate={{
+          opacity: 0.8,
+          scale: 1,
+          y: [0, 7, 0],
+          rotate: [16, 22, 16],
+        }}
+        transition={{
+          opacity: { duration: 0.45, delay: 0.08 },
+          scale: { duration: 0.45, delay: 0.08 },
+          y: { duration: 4.2, repeat: Infinity, ease: "easeInOut" },
+          rotate: { duration: 4.6, repeat: Infinity, ease: "easeInOut" },
+        }}
+      >
+        <Image
+          src={slide.rose}
+          alt=""
+          fill
+          className="object-contain drop-shadow-md"
+          sizes="64px"
+        />
+      </motion.div>
+
+      {/* Rose 3 — small, top-right, behind product slightly */}
+      <motion.div
+        className="absolute right-8 top-1 z-[5] h-11 w-11"
+        initial={{ opacity: 0, scale: 0.6 }}
+        animate={{
+          opacity: 0.7,
+          scale: 1,
+          y: [0, -5, 0],
+          rotate: [8, 14, 8],
+        }}
+        transition={{
+          opacity: { duration: 0.4, delay: 0.12 },
+          scale: { duration: 0.4, delay: 0.12 },
+          y: { duration: 3.5, repeat: Infinity, ease: "easeInOut" },
+          rotate: { duration: 4, repeat: Infinity, ease: "easeInOut" },
+        }}
+      >
+        <Image
+          src={slide.rose}
+          alt=""
+          fill
+          className="object-contain drop-shadow-md"
+          sizes="44px"
+        />
+      </motion.div>
+
+      {/* Product */}
+      <motion.div
+        className="relative z-10 mx-auto h-64 w-52"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1, duration: 0.45 }}
+      >
+        <Image
+          src={slide.productImg}
+          alt={t(slide.title)}
+          fill
+          className="object-contain drop-shadow-2xl"
+          sizes="208px"
+          priority
+        />
+      </motion.div>
+    </motion.div>
+  </AnimatePresence>
+</div>
           </div>
 
           <button
