@@ -18,7 +18,9 @@ export async function getProduct(idOrSlug) {
 }
 
 export async function getCategories() {
-  const res = await fetch(`${BASE}/categories`, { next: { revalidate: 120 } });
+  const res = await fetch(`${BASE}/categories`, {
+    next: { revalidate: 120 },
+  });
   if (!res.ok) throw new Error("Failed to fetch categories");
   return res.json();
 }
@@ -47,9 +49,6 @@ export async function getBestSellers() {
   return res.json();
 }
 
-
-
-
 export async function placeOrder(payload) {
   const res = await fetch(`${BASE}/orders`, {
     method: "POST",
@@ -72,7 +71,6 @@ export async function getOrderById(orderId) {
   if (!res.ok) throw new Error("Failed to fetch order");
   return res.json();
 }
-
 
 export async function getAdminStats() {
   const res = await fetch(`${BASE}/admin/stats`, { cache: "no-store" });
@@ -139,7 +137,7 @@ export async function deleteProduct(id) {
   return res.json();
 }
 
-/** Effective selling price (supports pricing{} + legacy flat fields) */
+/** Effective selling price (pricing{} + legacy) */
 export function getPrice(product) {
   if (!product) return 0;
   const p = product.pricing || product;
@@ -189,7 +187,6 @@ export function getPrimaryImage(product) {
   return "";
 }
 
-/** Optional: total stock across color variants */
 export function getTotalStock(product) {
   if (!product) return 0;
   if (Array.isArray(product.colors) && product.colors.length > 0) {

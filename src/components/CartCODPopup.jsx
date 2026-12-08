@@ -25,20 +25,30 @@ export default function CartCODPopup() {
   const metaLine = (item) =>
     [
       item.color,
-      item.size ? (lang === "bn" ? `লম্বা ${item.size}` : `Len ${item.size}`) : null,
+      item.size
+        ? lang === "bn"
+          ? `লম্বা ${item.size}`
+          : `Len ${item.size}`
+        : null,
       item.chest
         ? lang === "bn"
           ? `চেস্ট ${item.chest}`
           : `Chest ${item.chest}`
         : null,
-      item.withHijab
-        ? lang === "bn"
-          ? "হিজাবসহ"
-          : "With hijab"
-        : null,
     ]
       .filter(Boolean)
       .join(" · ");
+
+  const hijabText = (item) => {
+    if (!item.showHijab && !item.withHijab) return null;
+    return item.withHijab
+      ? lang === "bn"
+        ? "✓ হিজাবসহ"
+        : "✓ With matching hijab"
+      : lang === "bn"
+        ? "হিজাব ছাড়া"
+        : "Without hijab";
+  };
 
   return (
     <AnimatePresence>
@@ -112,13 +122,24 @@ export default function CartCODPopup() {
                       <p className="line-clamp-2 text-xs font-semibold text-[#1C1412]">
                         {item.name}
                       </p>
-                      {metaLine(item) && (
+                      {metaLine(item) ? (
                         <p className="text-[10px] text-[#6B5E58]">
                           {metaLine(item)}
                         </p>
+                      ) : null}
+                      {hijabText(item) && (
+                        <span
+                          className={`mt-1 inline-block rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                            item.withHijab
+                              ? "bg-[#5C0A0A]/10 text-[#5C0A0A]"
+                              : "bg-[#E8DFD8] text-[#6B5E58]"
+                          }`}
+                        >
+                          {hijabText(item)}
+                        </span>
                       )}
                       <p className="mt-0.5 text-xs font-bold text-[#1C1412]">
-                        ৳{Number(item.price).toLocaleString()}
+                        ৳{Number(item.price || 0).toLocaleString()}
                       </p>
                       <div className="mt-1.5 flex items-center justify-between">
                         <div className="flex items-center rounded-md border border-[#E8DFD8] text-xs">
@@ -185,7 +206,7 @@ export default function CartCODPopup() {
                     {lang === "bn" ? "মোট" : "Total"}
                   </span>
                   <span className="font-bold text-[#1C1412]">
-                    ৳{Number(totalPrice).toLocaleString()}
+                    ৳{Number(totalPrice || 0).toLocaleString()}
                   </span>
                 </div>
                 <p className="mb-3 text-[11px] text-[#6B5E58]">

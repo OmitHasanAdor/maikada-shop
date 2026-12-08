@@ -23,10 +23,6 @@ export function CartProvider({ children }) {
   const openCartPopup = () => setCartPopupOpen(true);
   const closeCartPopup = () => setCartPopupOpen(false);
 
-  /**
-   * product: may include flat regularPrice/discountPrice/hijabAddonPrice
-   * opts: size (length label), color, chest (body), withHijab, qty, openPopup
-   */
   const addToCart = (
     product,
     {
@@ -42,6 +38,12 @@ export function CartProvider({ children }) {
       const id = product._id || product.slug;
       const chestKey = chest || "";
       const hijabKey = Boolean(withHijab);
+      const showHijab = Boolean(
+        product.hijabOptional ||
+          product.hijabOptions?.enabled ||
+          Number(product.hijabAddonPrice) > 0 ||
+          Number(product.pricing?.hijabAddonPrice) > 0
+      );
 
       const idx = prev.findIndex(
         (i) =>
@@ -52,17 +54,23 @@ export function CartProvider({ children }) {
           Boolean(i.withHijab) === hijabKey
       );
 
-      // Price: flat fields (details page flattens pricing{})
+      const p = product.pricing || product;
       let price =
-        product.discountPrice > 0
-          ? Number(product.discountPrice)
-          : Number(product.regularPrice) || Number(product.price) || 0;
+        Number(p.discountPrice) > 0
+          ? Number(p.discountPrice)
+          : Number(p.regularPrice) ||
+            Number(product.regularPrice) ||
+            Number(product.price) ||
+            0;
 
-      if (hijabKey && Number(product.hijabAddonPrice) > 0) {
-        price = price + Number(product.hijabAddonPrice);
+      if (hijabKey) {
+        const addon =
+          Number(product.hijabAddonPrice) ||
+          Number(product.pricing?.hijabAddonPrice) ||
+          0;
+        if (addon > 0) price = price + addon;
       }
 
-      // Image: color front → legacy images
       let image = "";
       if (Array.isArray(product.colors) && product.colors.length) {
         const c =
@@ -70,10 +78,8 @@ export function CartProvider({ children }) {
             (x) => x.code === color || x.name?.en === color
           ) || product.colors[0];
         const imgs = c?.images || [];
-        const front =
-          imgs.find((im) => im.angle === "front") || imgs[0];
-        image =
-          typeof front === "string" ? front : front?.url || "";
+        const front = imgs.find((im) => im.angle === "front") || imgs[0];
+        image = typeof front === "string" ? front : front?.url || "";
       } else {
         image =
           typeof product.images?.[0] === "string"
@@ -88,6 +94,7 @@ export function CartProvider({ children }) {
           qty: next[idx].qty + qty,
           price,
           image: image || next[idx].image,
+          showHijab: next[idx].showHijab || showHijab,
         };
         return next;
       }
@@ -104,17 +111,23 @@ export function CartProvider({ children }) {
           color,
           chest: chestKey,
           withHijab: hijabKey,
+          showHijab,
           qty,
         },
       ];
     });
 
-    if (openPopup !== false) {
-      setCartPopupOpen(true);
-    }
+    if (openPopup !== false) setCartPopupOpen(true);
   };
 
-  const updateQty = (id, size, color, qty, chest = "", withHijab = false) => {
+  const updateQty = (
+    id,
+    size,
+    color,
+    qty,
+    chest = "",
+    withHijab = false
+  ) => {
     setCart((prev) =>
       prev
         .map((i) =>
@@ -154,7 +167,7 @@ export function CartProvider({ children }) {
   const clearCart = () => setCart([]);
 
   const totalItems = cart.reduce((s, i) => s + i.qty, 0);
-  const totalPrice = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const totalPrice = cart.reduce((s, i) => s + Number(i.price) * i.qty, 0);
 
   return (
     <CartContext.Provider
