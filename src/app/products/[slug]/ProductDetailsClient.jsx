@@ -59,7 +59,6 @@ function getVariantStock(colorObj, lengthLabel, bodyValue) {
         String(r.bodySize) === String(bodyValue)
     );
     if (row) return Number(row.stock) || 0;
-    // no exact combo → 0 (strict) or fallback to color.stock
     return 0;
   }
   return Number(colorObj.stock ?? 0);
@@ -155,7 +154,6 @@ export default function ProductDetailsClient({ product }) {
     qty,
   };
 
-  /** CartContext expects flat regularPrice/discountPrice — pass computed */
   const productForCart = {
     ...product,
     regularPrice: regular,
@@ -200,7 +198,7 @@ export default function ProductDetailsClient({ product }) {
     setActiveImg((i) => (i + 1) % Math.max(images.length, 1));
 
   return (
-    <div className="min-h-screen bg-[#F7F3EE]">
+    <div className="min-h-screen bg-[#F7F3EE] pb-12">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
         <nav className="mb-6 text-xs text-[#6B5E58]">
           <Link href="/" className="hover:text-[#5C0A0A]">
@@ -347,57 +345,57 @@ export default function ProductDetailsClient({ product }) {
                   : `${stock} in stock`}
             </p>
 
-         {/* Color — image swatches (iLYN style) */}
-{hasColors && (
-  <div className="mt-6">
-    <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
-      {lang === "bn" ? "কালার" : "Color"}:{" "}
-      <span className="font-semibold normal-case text-[#1C1412]">
-        {t(colorObj?.name, colorCode)}
-      </span>
-    </p>
+            {/* Color */}
+            {hasColors && (
+              <div className="mt-6">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
+                  {lang === "bn" ? "কালার" : "Color"}:{" "}
+                  <span className="font-semibold normal-case text-[#1C1412]">
+                    {t(colorObj?.name, colorCode)}
+                  </span>
+                </p>
 
-    <div className="mt-3 flex flex-wrap gap-2.5">
-      {product.colors.map((c) => {
-        const thumb =
-          c.images?.find((im) => im.angle === "front")?.url ||
-          c.images?.[0]?.url ||
-          (typeof c.images?.[0] === "string" ? c.images[0] : "");
-        const active = colorCode === c.code;
+                <div className="mt-3 flex flex-wrap gap-2.5">
+                  {product.colors.map((c) => {
+                    const thumb =
+                      c.images?.find((im) => im.angle === "front")?.url ||
+                      c.images?.[0]?.url ||
+                      (typeof c.images?.[0] === "string" ? c.images[0] : "");
+                    const active = colorCode === c.code;
 
-        return (
-          <button
-            key={c.code}
-            type="button"
-            title={t(c.name, c.code)}
-            onClick={() => onColorChange(c.code)}
-            className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-[#F0E6E4] transition sm:h-24 sm:w-20 ${
-              active
-                ? "border-[#5C0A0A] ring-2 ring-[#5C0A0A]/20"
-                : "border-[#E8DFD8] opacity-90 hover:border-[#C9B896] hover:opacity-100"
-            }`}
-          >
-            {thumb ? (
-              <Image
-                src={thumb}
-                alt={t(c.name, c.code)}
-                fill
-                className="object-cover object-top"
-                sizes="80px"
-                unoptimized
-              />
-            ) : (
-              <span
-                className="absolute inset-0"
-                style={{ backgroundColor: c.hex || "#ddd" }}
-              />
+                    return (
+                      <button
+                        key={c.code}
+                        type="button"
+                        title={t(c.name, c.code)}
+                        onClick={() => onColorChange(c.code)}
+                        className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-[#F0E6E4] transition sm:h-24 sm:w-20 ${
+                          active
+                            ? "border-[#5C0A0A] ring-2 ring-[#5C0A0A]/20"
+                            : "border-[#E8DFD8] opacity-90 hover:border-[#C9B896] hover:opacity-100"
+                        }`}
+                      >
+                        {thumb ? (
+                          <Image
+                            src={thumb}
+                            alt={t(c.name, c.code)}
+                            fill
+                            className="object-cover object-top"
+                            sizes="80px"
+                            unoptimized
+                          />
+                        ) : (
+                          <span
+                            className="absolute inset-0"
+                            style={{ backgroundColor: c.hex || "#ddd" }}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
-          </button>
-        );
-      })}
-    </div>
-  </div>
-)}
 
             {/* Length */}
             {lengthSizes.length > 0 && (
@@ -439,13 +437,13 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Body / 1/2 chest */}
+            {/* Body / 1/2 chest (Compact padding for mobile) */}
             {bodySizes.length > 0 && (
               <div className="mt-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
                   {t(product.sizeGuide?.bodyLabel, lang === "bn" ? "চেস্ট (½)" : "1/2 Chest")}
                 </p>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2 flex flex-wrap gap-1.5 sm:gap-2">
                   {bodySizes.map((b, i) => {
                     const val = b.value || b.chest || b;
                     const label = b.label || `${val}"`;
@@ -454,7 +452,7 @@ export default function ProductDetailsClient({ product }) {
                         key={String(val)}
                         type="button"
                         onClick={() => setBodyIdx(i)}
-                        className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        className={`rounded-xl border px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition ${
                           bodyIdx === i
                             ? "border-[#5C0A0A] bg-[#F0E6E4] text-[#5C0A0A]"
                             : "border-[#E8DFD8] bg-white text-[#1C1412] hover:border-[#C9B896]"
@@ -468,19 +466,19 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Hijab */}
+            {/* Hijab Option (Flex row for mobile) */}
             {hijabEnabled && (
-              <div className="mt-6">
+              <div className="mt-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
                   {lang === "bn" ? "হিজাব অপশন" : "Hijab option"}
                 </p>
-                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <div className="mt-2 flex flex-row gap-2">
                   {hijabOptions.map((opt) => (
                     <button
                       key={opt.value}
                       type="button"
                       onClick={() => setHijabValue(opt.value)}
-                      className={`flex-1 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                      className={`flex-1 rounded-xl border px-1 py-2 text-[11px] sm:text-xs font-semibold transition ${
                         hijabValue === opt.value
                           ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
                           : "border-[#E8DFD8] bg-white text-[#1C1412]"
@@ -497,14 +495,14 @@ export default function ProductDetailsClient({ product }) {
             )}
 
             {/* Qty */}
-            <div className="mt-6 flex items-center gap-3">
+            <div className="mt-5 flex items-center gap-3">
               <span className="text-xs font-semibold uppercase text-[#6B5E58]">
                 {lang === "bn" ? "সংখ্যা" : "Qty"}
               </span>
               <div className="flex items-center rounded-xl border border-[#E8DFD8] bg-white">
                 <button
                   type="button"
-                  className="p-2.5 text-[#5C0A0A]"
+                  className="p-2 text-[#5C0A0A]"
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                 >
                   <FiMinus className="h-4 w-4" />
@@ -512,7 +510,7 @@ export default function ProductDetailsClient({ product }) {
                 <span className="w-8 text-center text-sm font-semibold">{qty}</span>
                 <button
                   type="button"
-                  className="p-2.5 text-[#5C0A0A]"
+                  className="p-2 text-[#5C0A0A]"
                   onClick={() =>
                     setQty((q) => Math.min(stock > 0 ? stock : q + 1, q + 1))
                   }
@@ -522,8 +520,51 @@ export default function ProductDetailsClient({ product }) {
               </div>
             </div>
 
+            {/* CTAs - MOVED UP and IN ONE LINE */}
+            <div className="mt-6 flex flex-row gap-2">
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                type="button"
+                disabled={outOfStock}
+                onClick={handleBuyNow}
+                className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] py-3 text-[11px] sm:text-xs font-semibold text-[#FAF7F2] shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FiZap className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {lang === "bn" ? "এখনই কিনুন" : "Buy Now"}
+                </span>
+              </motion.button>
+
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                type="button"
+                disabled={outOfStock}
+                onClick={handleAdd}
+                className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-[#5C0A0A] bg-white py-3 text-[11px] sm:text-xs font-semibold text-[#5C0A0A] disabled:opacity-50"
+              >
+                <FiShoppingBag className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {lang === "bn" ? "কার্টে যোগ" : "Add to Cart"}
+                </span>
+              </motion.button>
+
+              <button
+                type="button"
+                onClick={handleWish}
+                className={`flex w-[44px] shrink-0 items-center justify-center rounded-xl border ${
+                  wished
+                    ? "border-[#5C0A0A] bg-[#F0E6E4] text-[#5C0A0A]"
+                    : "border-[#E8DFD8] text-[#C9B896]"
+                }`}
+                aria-label="Wishlist"
+              >
+                <FiHeart className={`h-5 w-5 ${wished ? "fill-current" : ""}`} />
+              </button>
+            </div>
+
+            {/* Fabric */}
             {fabric && (
-              <p className="mt-4 text-sm text-[#6B5E58]">
+              <p className="mt-5 text-sm text-[#6B5E58]">
                 <span className="font-semibold text-[#1C1412]">
                   {lang === "bn" ? "ফ্যাব্রিক:" : "Fabric:"}
                 </span>{" "}
@@ -531,50 +572,12 @@ export default function ProductDetailsClient({ product }) {
               </p>
             )}
 
+            {/* Description */}
             {description && (
-              <p className="mt-4 text-sm leading-relaxed text-[#6B5E58]">
+              <p className="mt-3 text-sm leading-relaxed text-[#6B5E58]">
                 {description}
               </p>
             )}
-
-            {/* CTAs */}
-            <div className="mt-8 flex flex-col gap-3">
-              <motion.button
-                whileTap={{ scale: 0.98 }}
-                type="button"
-                disabled={outOfStock}
-                onClick={handleBuyNow}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] py-3.5 text-sm font-semibold text-[#FAF7F2] shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <FiZap className="h-4 w-4" />
-                {lang === "bn" ? "এখনই কিনুন (COD)" : "Buy Now (COD)"}
-              </motion.button>
-
-              <div className="flex gap-3">
-                <motion.button
-                  whileTap={{ scale: 0.98 }}
-                  type="button"
-                  disabled={outOfStock}
-                  onClick={handleAdd}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#5C0A0A] bg-white py-3.5 text-sm font-semibold text-[#5C0A0A] disabled:opacity-50"
-                >
-                  <FiShoppingBag className="h-4 w-4" />
-                  {lang === "bn" ? "কার্টে যোগ" : "Add to Cart"}
-                </motion.button>
-                <button
-                  type="button"
-                  onClick={handleWish}
-                  className={`rounded-xl border px-4 ${
-                    wished
-                      ? "border-[#5C0A0A] bg-[#F0E6E4] text-[#5C0A0A]"
-                      : "border-[#E8DFD8] text-[#C9B896]"
-                  }`}
-                  aria-label="Wishlist"
-                >
-                  <FiHeart className={`h-5 w-5 ${wished ? "fill-current" : ""}`} />
-                </button>
-              </div>
-            </div>
 
             <Link
               href="/products"
