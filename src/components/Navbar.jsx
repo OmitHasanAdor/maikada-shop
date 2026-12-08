@@ -168,10 +168,10 @@ const Navbar = () => {
     <header className="sticky top-0 z-50 border-b border-[#E8DFD8]/90 bg-[#F7F3EE]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
       
-       {/* Logo — wide SVG wordmark */}
+       {/* Logo — wide SVG wordmark (Size Increased for Mobile) */}
 <Link
   href="/"
-  className="relative block h-6 w-[7.5rem] shrink-0 sm:h-8 sm:w-[9.5rem] md:h-10 md:w-[11rem]"
+  className="relative block h-8 w-[10rem] shrink-0 sm:h-9 sm:w-[11rem] md:h-10 md:w-[12rem]"
   aria-label="Maikada Home"
 >
   <Image
@@ -180,7 +180,7 @@ const Navbar = () => {
     fill
     priority
     className="object-contain object-left"
-    sizes="(max-width: 640px) 120px, (max-width: 768px) 152px, 176px"
+    sizes="(max-width: 640px) 160px, (max-width: 768px) 176px, 192px"
   />
 </Link>
         {/* Desktop nav */}
