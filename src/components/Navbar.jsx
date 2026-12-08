@@ -100,7 +100,8 @@ const Navbar = () => {
 
   useEffect(() => {
     if (searchOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+      const timer = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => clearTimeout(timer);
     }
   }, [searchOpen]);
 
@@ -158,31 +159,31 @@ const Navbar = () => {
   };
 
   const iconBtn = (active) =>
-    `rounded-xl p-2 transition sm:p-2.5 ${
+    `inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition sm:h-10 sm:w-10 ${
       active
         ? "bg-[#F0E6E4] text-[#5C0A0A]"
         : "text-[#6B5E58] hover:bg-[#F0E6E4] hover:text-[#5C0A0A]"
     }`;
 
   return (
-    <header className="sticky top-0 z-50 w-full overflow-hidden border-b border-[#E8DFD8]/90 bg-[#F7F3EE]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1 px-3 sm:gap-2 sm:px-6 lg:px-8">
-      
-       {/* Logo — Mobile size adjusted to prevent overflow */}
-<Link
-  href="/"
-  className="relative block h-6 w-[95px] shrink-0 sm:h-8 sm:w-[130px] md:h-9 md:w-[150px]"
-  aria-label="Maikada Home"
->
-  <Image
-    src="/logo.svg"
-    alt="Maikada"
-    fill
-    priority
-    className="object-contain object-left"
-    sizes="(max-width: 640px) 100px, (max-width: 768px) 130px, 150px"
-  />
-</Link>
+    <header className="sticky top-0 z-50 w-full border-b border-[#E8DFD8]/90 bg-[#F7F3EE]/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-2.5 sm:px-6 lg:px-8">
+        {/* Logo */}
+        <Link
+          href="/"
+          className="relative block h-7 w-[104px] shrink-0 sm:h-8 sm:w-[132px] md:h-9 md:w-[150px]"
+          aria-label="Maikada Home"
+        >
+          <Image
+            src="/logo.svg"
+            alt="Maikada"
+            fill
+            priority
+            className="object-contain object-left"
+            sizes="(max-width: 640px) 104px, (max-width: 768px) 132px, 150px"
+          />
+        </Link>
+
         {/* Desktop nav */}
         <nav className="hidden items-center gap-0.5 lg:flex">
           {navLinks.map((link) => {
@@ -191,7 +192,7 @@ const Navbar = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className="relative px-2.5 py-2 text-sm font-medium text-[#6B5E58] transition hover:text-[#5C0A0A] xl:px-3"
+                className="relative whitespace-nowrap px-2.5 py-2 text-sm font-medium text-[#6B5E58] transition hover:text-[#5C0A0A] xl:px-3"
               >
                 <span className={active ? "text-[#5C0A0A]" : ""}>
                   {link.name}
@@ -215,9 +216,9 @@ const Navbar = () => {
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-0.5 sm:gap-1">
-          {/* EN / BN - Hidden on very small screens, shown on sm */}
-          <div className="mr-0.5 hidden sm:flex items-center rounded-lg border border-[#E8DFD8] bg-white/80 p-0.5 text-[11px] font-semibold">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          {/* EN / BN - Hidden on small mobile screens to keep top bar clean */}
+          <div className="mr-1 hidden items-center rounded-lg border border-[#E8DFD8] bg-white/80 p-0.5 text-[11px] font-semibold sm:flex">
             <button
               type="button"
               onClick={() => setLang("en")}
@@ -261,10 +262,12 @@ const Navbar = () => {
             aria-label="Wishlist"
           >
             <FiHeart
-              className={`h-[18px] w-[18px] sm:h-5 sm:w-5 ${wishActive ? "fill-current" : ""}`}
+              className={`h-[18px] w-[18px] sm:h-5 sm:w-5 ${
+                wishActive ? "fill-current" : ""
+              }`}
             />
             {mounted && totalWish > 0 ? (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C0A0A] px-1 text-[9px] font-bold text-white sm:right-1 sm:top-1 sm:text-[10px]">
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C0A0A] px-1 text-[9px] font-bold text-white sm:text-[10px]">
                 {totalWish}
               </span>
             ) : null}
@@ -277,7 +280,7 @@ const Navbar = () => {
           >
             <FiShoppingBag className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
             {mounted && totalItems > 0 ? (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C0A0A] px-1 text-[9px] font-bold text-white sm:right-1 sm:top-1 sm:text-[10px]">
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C0A0A] px-1 text-[9px] font-bold text-white sm:text-[10px]">
                 {totalItems}
               </span>
             ) : null}
@@ -286,7 +289,7 @@ const Navbar = () => {
           {/* Account */}
           <div className="relative hidden sm:block" ref={accountRef}>
             {!mounted || isPending ? (
-              <span className="inline-flex rounded-xl p-2.5 text-[#C9B896]">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#C9B896]">
                 <FiUser className="h-5 w-5" />
               </span>
             ) : isLoggedIn ? (
@@ -370,7 +373,11 @@ const Navbar = () => {
             className={`${iconBtn(open)} lg:hidden`}
             aria-label="Menu"
           >
-            {open ? <FiX className="h-[18px] w-[18px] sm:h-5 sm:w-5" /> : <FiMenu className="h-[18px] w-[18px] sm:h-5 sm:w-5" />}
+            {open ? (
+              <FiX className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
+            ) : (
+              <FiMenu className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
+            )}
           </button>
         </div>
       </div>
@@ -387,7 +394,7 @@ const Navbar = () => {
           >
             <form
               onSubmit={handleSearch}
-              className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 sm:px-6 lg:px-8"
+              className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-3 sm:px-6 lg:px-8"
             >
               <FiSearch className="h-5 w-5 shrink-0 text-[#C9B896]" />
               <input
@@ -396,11 +403,11 @@ const Navbar = () => {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.searchPh}
-                className="w-full bg-transparent text-sm text-[#1C1412] outline-none placeholder:text-[#6B5E58]/70"
+                className="min-w-0 flex-1 bg-transparent text-sm text-[#1C1412] outline-none placeholder:text-[#6B5E58]/70"
               />
               <button
                 type="submit"
-                className="shrink-0 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-4 py-2 text-xs font-semibold text-[#FAF7F2]"
+                className="shrink-0 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-3.5 py-2 text-xs font-semibold text-[#FAF7F2] sm:px-4"
               >
                 {t.search}
               </button>
@@ -417,11 +424,10 @@ const Navbar = () => {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="overflow-hidden border-t border-[#E8DFD8] bg-[#F7F3EE] lg:hidden"
+            className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-[#E8DFD8] bg-[#F7F3EE] lg:hidden"
           >
             <nav className="flex flex-col gap-1 px-4 py-3">
-              
-              {/* Language toggle for mobile inside menu since it's hidden in header */}
+              {/* Language toggle for mobile inside menu */}
               <div className="mb-2 flex w-fit items-center rounded-lg border border-[#E8DFD8] bg-white p-1 text-xs font-semibold sm:hidden">
                 <button
                   type="button"
@@ -487,7 +493,6 @@ const Navbar = () => {
                 {mounted && totalWish > 0 ? ` (${totalWish})` : ""}
               </Link>
 
-              {/* Guest can still track */}
               <Link
                 href="/track-order"
                 onClick={() => setOpen(false)}
