@@ -1,366 +1,679 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
 import toast from "react-hot-toast";
 import {
   FiHeart,
   FiShoppingBag,
   FiMinus,
   FiPlus,
+  FiChevronLeft,
+  FiChevronRight,
+  FiZap,
+  FiX,
+  FiInfo,
 } from "react-icons/fi";
-import { getPrice } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { useLanguage } from "@/context/LanguageContext";
 
-const CATEGORY_BN = {
-  burkha: "বোরকা",
-  hijab: "হিজাব",
-  niqab: "নিকাব",
-  outfits: "আউটফিট",
-};
+function getPricing(product) {
+  const p = product.pricing || product;
+  const regular = Number(p.regularPrice) || 0;
+  const discount = Number(p.discountPrice) || 0;
+  const base = discount > 0 && discount < regular ? discount : regular;
+  const hijabAddon =
+    Number(p.hijabAddonPrice) ||
+    Number(product.hijabOptions?.options?.find((o) => o.value === "with-hijab")?.additionalPrice) ||
+    0;
+  return { regular, discount, base, hijabAddon };
+}
+
+function getColorImages(product, colorCode) {
+  if (Array.isArray(product.colors) && product.colors.length) {
+    const c =
+      product.colors.find((x) => x.code === colorCode) || product.colors[0];
+    return (c?.images || [])
+      .map((im) =>
+        typeof im === "string" ? { url: im, angle: "", alt: "" } : im
+      )
+      .filter((im) => im?.url);
+  }
+  return (product.images || []).map((im, i) => ({
+    url: typeof im === "string" ? im : im.url,
+    angle: ["front", "back", "side"][i] || "",
+    alt: "",
+  }));
+}
+
+function getVariantStock(colorObj, lengthLabel, bodyValue) {
+  if (!colorObj) return 0;
+  if (Array.isArray(colorObj.inventory) && colorObj.inventory.length) {
+    const row = colorObj.inventory.find(
+      (r) =>
+        String(r.length) === String(lengthLabel) &&
+        String(r.bodySize) === String(bodyValue)
+    );
+    if (row) return Number(row.stock) || 0;
+    // no exact combo → 0 (strict) or fallback to color.stock
+    return 0;
+  }
+  return Number(colorObj.stock ?? 0);
+}
 
 export default function ProductDetailsClient({ product }) {
-  const images = (product.images || [])
-    .map((img) => (typeof img === "string" ? img : img?.url))
-    .filter(Boolean);
-
-  const [active, setActive] = useState(0);
-  const [color, setColor] = useState(product.colors?.[0] || "");
-  const [size, setSize] = useState(product.sizes?.[0] || "");
-  const [qty, setQty] = useState(1);
-  const [added, setAdded] = useState(false);
-
+  const router = useRouter();
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const { lang } = useLanguage();
-  const isBn = lang === "bn";
+  const { lang, t } = useLanguage();
 
-  const wished = isInWishlist(product);
+  const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
+  const lengthSizes = product.lengthSizes || [];
+  const bodySizes = product.bodySizes || product.chestSizes || [];
+  const hijabEnabled =
+    product.hijabOptions?.enabled === true ||
+    product.hijabOptional === true;
+  const hijabOptions = product.hijabOptions?.options || [
+    {
+      value: "without-hijab",
+      label: { en: "Without Hijab", bn: "হিজাব ছাড়া" },
+      additionalPrice: 0,
+    },
+    {
+      value: "with-hijab",
+      label: { en: "With Matching Hijab", bn: "ম্যাচিং হিজাবসহ" },
+      additionalPrice: getPricing(product).hijabAddon,
+    },
+  ];
 
-  const price = getPrice(product);
-  const hasDiscount =
-    product.discountPrice > 0 && product.discountPrice < product.regularPrice;
+  const [colorCode, setColorCode] = useState(
+    hasColors ? product.colors[0].code : ""
+  );
+  const [activeImg, setActiveImg] = useState(0);
+  const [lengthIdx, setLengthIdx] = useState(0);
+  const [bodyIdx, setBodyIdx] = useState(0);
+  const [hijabValue, setHijabValue] = useState(
+    hijabEnabled ? hijabOptions[0]?.value : "without-hijab"
+  );
+  const [qty, setQty] = useState(1);
+  const [guideOpen, setGuideOpen] = useState(false);
 
-  const mainSrc = images[active] || images[0];
-  const stock = Number(product.stock) || 0;
+  const { regular, discount, base, hijabAddon } = getPricing(product);
+  const withHijab = hijabValue === "with-hijab";
+  const selectedHijab = hijabOptions.find((o) => o.value === hijabValue);
+  const extra = withHijab
+    ? Number(selectedHijab?.additionalPrice ?? hijabAddon) || 0
+    : 0;
+  const displayPrice = base + extra;
+  const hasDiscount = discount > 0 && discount < regular;
+
+  const images = useMemo(
+    () => getColorImages(product, colorCode),
+    [product, colorCode]
+  );
+  const colorObj = hasColors
+    ? product.colors.find((c) => c.code === colorCode) || product.colors[0]
+    : null;
+
+  const selectedLength = lengthSizes[lengthIdx] || lengthSizes[0];
+  const lengthLabel = selectedLength?.label || selectedLength?.length || "";
+  const selectedBody = bodySizes[bodyIdx] || bodySizes[0];
+  const bodyValue =
+    selectedBody?.value ||
+    selectedBody?.chest ||
+    selectedBody ||
+    "";
+
+  const stock = hasColors
+    ? lengthSizes.length && bodySizes.length
+      ? getVariantStock(colorObj, lengthLabel, bodyValue)
+      : Number(colorObj?.stock) || 0
+    : Number(product.stock) || 0;
   const outOfStock = stock <= 0;
 
-  // Bilingual product fields
-  const productName =
-    (isBn ? product.name?.bn : product.name?.en) ||
-    product.name?.en ||
-    product.name?.bn ||
-    "";
-  const productDesc =
-    (isBn ? product.description?.bn : product.description?.en) ||
-    product.description?.en ||
-    product.description?.bn ||
-    "";
-  const categoryLabel = isBn
-    ? CATEGORY_BN[String(product.category).toLowerCase()] || product.category
-    : product.category;
+  const wished = isInWishlist(product);
+  const name = t(product.name, "Product");
+  const description = t(product.description, "");
+  const fabric = t(product.fabric, "");
+  const mainSrc = images[activeImg]?.url || images[0]?.url;
+  const mainAlt = t(images[activeImg]?.alt, name);
 
-  const handleAddToCart = () => {
-    if (outOfStock) {
-      toast.error(isBn ? "স্টকে নেই" : "Out of stock");
-      return;
-    }
-    addToCart(product, { size, color, qty });
-    setAdded(true);
-    toast.success(
-      isBn
-        ? `${qty}টি কার্টে যোগ হয়েছে`
-        : `${qty} item${qty > 1 ? "s" : ""} added to cart`
-    );
-    setTimeout(() => setAdded(false), 1500);
+  const onColorChange = (code) => {
+    setColorCode(code);
+    setActiveImg(0);
   };
 
-  const handleWishlist = () => {
+  const cartPayload = {
+    size: lengthLabel ? String(lengthLabel) : "",
+    color: colorCode || colorObj?.name?.en || "",
+    chest: bodyValue ? String(bodyValue) : "",
+    withHijab,
+    qty,
+  };
+
+  /** CartContext expects flat regularPrice/discountPrice — pass computed */
+  const productForCart = {
+    ...product,
+    regularPrice: regular,
+    discountPrice: discount > 0 ? discount : 0,
+    hijabAddonPrice: extra || hijabAddon,
+  };
+
+  const handleAdd = () => {
+    if (outOfStock) {
+      toast.error(lang === "bn" ? "স্টক নেই" : "Out of stock");
+      return;
+    }
+    addToCart(productForCart, { ...cartPayload, openPopup: true });
+    toast.success(lang === "bn" ? "কার্টে যোগ হয়েছে" : "Added to cart");
+  };
+
+  const handleBuyNow = () => {
+    if (outOfStock) {
+      toast.error(lang === "bn" ? "স্টক নেই" : "Out of stock");
+      return;
+    }
+    addToCart(productForCart, { ...cartPayload, openPopup: false });
+    router.push("/checkout");
+  };
+
+  const handleWish = () => {
     toggleWishlist(product);
     toast.success(
       wished
-        ? isBn
-          ? "উইশলিস্ট থেকে সরানো হয়েছে"
+        ? lang === "bn"
+          ? "উইশলিস্ট থেকে সরানো"
           : "Removed from wishlist"
-        : isBn
-          ? "উইশলিস্টে যোগ হয়েছে"
+        : lang === "bn"
+          ? "উইশলিস্টে যোগ"
           : "Added to wishlist"
     );
   };
 
+  const prevImg = () =>
+    setActiveImg((i) => (i - 1 + Math.max(images.length, 1)) % images.length);
+  const nextImg = () =>
+    setActiveImg((i) => (i + 1) % Math.max(images.length, 1));
+
   return (
-    <div className="min-h-screen bg-[#FBF8F1]">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F7F3EE]">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+        <nav className="mb-6 text-xs text-[#6B5E58]">
+          <Link href="/" className="hover:text-[#5C0A0A]">
+            {lang === "bn" ? "হোম" : "Home"}
+          </Link>
+          <span className="mx-1.5">/</span>
+          <Link href="/products" className="hover:text-[#5C0A0A]">
+            {lang === "bn" ? "শপ" : "Shop"}
+          </Link>
+          <span className="mx-1.5">/</span>
+          <span className="text-[#1C1412]">{name}</span>
+        </nav>
+
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
-          {/* ===== Gallery ===== */}
+          {/* Gallery */}
           <div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
-              <div className="relative aspect-3/4 w-full overflow-hidden rounded-3xl border border-[#C9B896]/40 bg-white shadow-sm sm:flex-1">
-                {mainSrc ? (
-                  <Image
-                    src={mainSrc}
-                    alt={productName || "Product"}
-                    fill
-                    priority
-                    unoptimized={
-                      typeof mainSrc === "string" &&
-                      mainSrc.includes("placehold.co")
-                    }
-                    className={`object-cover ${outOfStock ? "opacity-70" : ""}`}
-                    sizes="(max-width: 1024px) 100vw, 45vw"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-sm text-[#C9B896]">
-                    {isBn ? "ছবি নেই" : "No image"}
-                  </div>
-                )}
-
-                {outOfStock && (
-                  <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/40">
-                    <span className="rounded-full bg-white px-4 py-2 text-xs font-bold uppercase tracking-wide text-[#5C0A0A] shadow">
-                      {isBn ? "স্টকে নেই" : "Out of Stock"}
-                    </span>
-                  </span>
-                )}
-              </div>
-
-              {images.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto pb-1 sm:w-20 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:pb-0">
-                  {images.map((src, i) => (
-                    <button
-                      key={`${src}-${i}`}
-                      type="button"
-                      onClick={() => setActive(i)}
-                      className={`relative h-16 w-14 shrink-0 overflow-hidden rounded-xl border-2 sm:h-20 sm:w-full ${
-                        i === active
-                          ? "border-[#5C0A0A]"
-                          : "border-[#C9B896]/40 opacity-80 hover:opacity-100"
-                      }`}
-                    >
-                      <Image
-                        src={src}
-                        alt={`View ${i + 1}`}
-                        fill
-                        unoptimized={
-                          typeof src === "string" && src.includes("placehold.co")
-                        }
-                        className="object-cover"
-                        sizes="80px"
-                      />
-                    </button>
-                  ))}
+            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-[#E8DFD8] bg-[#F0E6E4]/40">
+              {mainSrc ? (
+                <Image
+                  src={mainSrc}
+                  alt={mainAlt}
+                  fill
+                  priority
+                  className="object-contain"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  unoptimized
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-[#6B5E58]">
+                  No image
                 </div>
               )}
+
+              {outOfStock && (
+                <span className="absolute inset-0 z-10 flex items-center justify-center bg-[#1C1412]/35">
+                  <span className="rounded-full bg-white px-4 py-2 text-xs font-bold uppercase tracking-wide text-[#1C1412]">
+                    {lang === "bn" ? "স্টক শেষ" : "Out of Stock"}
+                  </span>
+                </span>
+              )}
+
+              {images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={prevImg}
+                    className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/90 p-2 text-[#5C0A0A] shadow"
+                    aria-label="Previous"
+                  >
+                    <FiChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextImg}
+                    className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/90 p-2 text-[#5C0A0A] shadow"
+                    aria-label="Next"
+                  >
+                    <FiChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+
+              {images.length > 0 && (
+                <p className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[11px] capitalize text-white">
+                  {activeImg + 1}/{images.length}
+                  {images[activeImg]?.angle
+                    ? ` · ${images[activeImg].angle}`
+                    : ""}
+                </p>
+              )}
             </div>
+
+            {images.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                {images.map((im, i) => (
+                  <button
+                    key={`${im.url}-${i}`}
+                    type="button"
+                    onClick={() => setActiveImg(i)}
+                    className={`relative h-16 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${
+                      i === activeImg
+                        ? "border-[#5C0A0A]"
+                        : "border-transparent opacity-80"
+                    }`}
+                  >
+                    <Image
+                      src={im.url}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="56px"
+                      unoptimized
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* ===== Info ===== */}
-          <div className="flex flex-col">
-            <p className="text-xs font-medium uppercase tracking-wider text-[#C9B896]">
-              {categoryLabel}
-            </p>
-
-            <h1 className="mt-1 text-2xl font-bold text-[#5C0A0A] sm:text-3xl">
-              {productName}
-            </h1>
-
+          {/* Info */}
+          <div>
             {product.productCode && (
-              <p className="mt-1 text-sm text-[#6B5E58]">
-                {isBn ? "কোড" : "Code"}: {product.productCode}
+              <p className="text-xs text-[#6B5E58]">
+                {lang === "bn" ? "কোড" : "Product Code"}:{" "}
+                <span className="font-medium text-[#1C1412]">
+                  {product.productCode}
+                </span>
               </p>
             )}
 
-            <div className="mt-4 flex items-end gap-3">
-              <span className="text-2xl font-bold text-[#5C0A0A]">
-                ৳{Number(price).toLocaleString()}
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1C1412] sm:text-3xl">
+              {name}
+            </h1>
+
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <span className="text-2xl font-bold text-[#1C1412]">
+                ৳{displayPrice.toLocaleString()}
               </span>
-              {hasDiscount && (
+              {hasDiscount && !withHijab && (
                 <span className="text-sm text-[#6B5E58] line-through">
-                  ৳{Number(product.regularPrice).toLocaleString()}
+                  ৳{regular.toLocaleString()}
+                </span>
+              )}
+              {withHijab && extra > 0 && (
+                <span className="text-xs font-medium text-[#5C0A0A]">
+                  {lang === "bn"
+                    ? `(হিজাব +৳${extra.toLocaleString()})`
+                    : `(hijab +৳${extra.toLocaleString()})`}
                 </span>
               )}
             </div>
 
-            {/* Stock */}
             <p
-              className={`mt-2 text-sm font-semibold ${
-                outOfStock ? "text-[#7A1212]" : "text-emerald-700"
+              className={`mt-2 text-sm font-medium ${
+                outOfStock ? "text-red-600" : "text-emerald-700"
               }`}
             >
               {outOfStock
-                ? isBn
-                  ? "স্টকে নেই"
-                  : "Out of Stock"
-                : isBn
-                  ? `স্টকে আছে · ${stock}টি`
-                  : `In Stock · ${stock} available`}
+                ? lang === "bn"
+                  ? "এই সাইজ/কালারে স্টক নেই"
+                  : "Out of stock for this size/color"
+                : lang === "bn"
+                  ? `${stock} টি আছে`
+                  : `${stock} in stock`}
             </p>
 
-            {product.colors?.length > 0 && (
+         {/* Color — image swatches (iLYN style) */}
+{hasColors && (
+  <div className="mt-6">
+    <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
+      {lang === "bn" ? "কালার" : "Color"}:{" "}
+      <span className="font-semibold normal-case text-[#1C1412]">
+        {t(colorObj?.name, colorCode)}
+      </span>
+    </p>
+
+    <div className="mt-3 flex flex-wrap gap-2.5">
+      {product.colors.map((c) => {
+        const thumb =
+          c.images?.find((im) => im.angle === "front")?.url ||
+          c.images?.[0]?.url ||
+          (typeof c.images?.[0] === "string" ? c.images[0] : "");
+        const active = colorCode === c.code;
+
+        return (
+          <button
+            key={c.code}
+            type="button"
+            title={t(c.name, c.code)}
+            onClick={() => onColorChange(c.code)}
+            className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-[#F0E6E4] transition sm:h-24 sm:w-20 ${
+              active
+                ? "border-[#5C0A0A] ring-2 ring-[#5C0A0A]/20"
+                : "border-[#E8DFD8] opacity-90 hover:border-[#C9B896] hover:opacity-100"
+            }`}
+          >
+            {thumb ? (
+              <Image
+                src={thumb}
+                alt={t(c.name, c.code)}
+                fill
+                className="object-cover object-top"
+                sizes="80px"
+                unoptimized
+              />
+            ) : (
+              <span
+                className="absolute inset-0"
+                style={{ backgroundColor: c.hex || "#ddd" }}
+              />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+)}
+
+            {/* Length */}
+            {lengthSizes.length > 0 && (
               <div className="mt-6">
-                <p className="text-sm font-semibold text-[#5C0A0A]">
-                  {isBn ? "রঙ" : "Color"}:{" "}
-                  <span className="font-normal text-[#6B5E58]">{color}</span>
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {product.colors.map((c) => (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
+                    {lang === "bn" ? "লম্বা / সাইজ" : "Length / Size"}
+                  </p>
+                  {product.sizeGuide && (
                     <button
-                      key={c}
                       type="button"
-                      onClick={() => setColor(c)}
-                      className={`rounded-full border px-4 py-2 text-xs font-medium transition ${
-                        color === c
+                      onClick={() => setGuideOpen(true)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#5C0A0A] hover:underline"
+                    >
+                      <FiInfo className="h-3.5 w-3.5" />
+                      {lang === "bn" ? "সাইজ গাইড" : "Size guide"}
+                    </button>
+                  )}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {lengthSizes.map((s, i) => (
+                    <button
+                      key={s.label || s.length || i}
+                      type="button"
+                      onClick={() => setLengthIdx(i)}
+                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        lengthIdx === i
                           ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
-                          : "border-[#C9B896]/40 bg-white text-[#6B5E58] hover:border-[#C9B896]"
+                          : "border-[#E8DFD8] bg-white text-[#1C1412] hover:border-[#C9B896]"
                       }`}
                     >
-                      {c}
+                      {s.label}
+                      {s.length != null ? (
+                        <span className="opacity-80"> ({s.length}&quot;)</span>
+                      ) : null}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {product.sizes?.length > 0 && (
-              <div className="mt-6">
-                <p className="text-sm font-semibold text-[#5C0A0A]">
-                  {isBn ? "সাইজ নির্বাচন করুন" : "Select Size"}
+            {/* Body / 1/2 chest */}
+            {bodySizes.length > 0 && (
+              <div className="mt-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
+                  {t(product.sizeGuide?.bodyLabel, lang === "bn" ? "চেস্ট (½)" : "1/2 Chest")}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {product.sizes.map((s) => (
+                  {bodySizes.map((b, i) => {
+                    const val = b.value || b.chest || b;
+                    const label = b.label || `${val}"`;
+                    return (
+                      <button
+                        key={String(val)}
+                        type="button"
+                        onClick={() => setBodyIdx(i)}
+                        className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                          bodyIdx === i
+                            ? "border-[#5C0A0A] bg-[#F0E6E4] text-[#5C0A0A]"
+                            : "border-[#E8DFD8] bg-white text-[#1C1412] hover:border-[#C9B896]"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Hijab */}
+            {hijabEnabled && (
+              <div className="mt-6">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
+                  {lang === "bn" ? "হিজাব অপশন" : "Hijab option"}
+                </p>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  {hijabOptions.map((opt) => (
                     <button
-                      key={s}
+                      key={opt.value}
                       type="button"
-                      onClick={() => setSize(s)}
-                      className={`rounded-full border px-4 py-2 text-xs font-medium transition ${
-                        size === s
+                      onClick={() => setHijabValue(opt.value)}
+                      className={`flex-1 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                        hijabValue === opt.value
                           ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
-                          : "border-[#C9B896]/40 bg-white text-[#6B5E58] hover:border-[#C9B896]"
+                          : "border-[#E8DFD8] bg-white text-[#1C1412]"
                       }`}
                     >
-                      {s}
+                      {t(opt.label, opt.value)}
+                      {Number(opt.additionalPrice) > 0
+                        ? ` (+৳${Number(opt.additionalPrice).toLocaleString()})`
+                        : ""}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {!outOfStock && (
-              <div className="mt-6 flex items-center gap-3">
-                <p className="text-sm font-semibold text-[#5C0A0A]">
-                  {isBn ? "পরিমাণ" : "Quantity"}
-                </p>
-                <div className="flex items-center rounded-xl border border-[#C9B896]/40 bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    className="p-2 text-[#5C0A0A]"
-                    aria-label="Decrease quantity"
-                  >
-                    <FiMinus className="h-4 w-4" />
-                  </button>
-                  <span className="w-8 text-center text-sm font-medium text-[#5C0A0A]">
-                    {qty}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setQty((q) => Math.min(stock, q + 1))}
-                    className="p-2 text-[#5C0A0A]"
-                    aria-label="Increase quantity"
-                  >
-                    <FiPlus className="h-4 w-4" />
-                  </button>
-                </div>
+            {/* Qty */}
+            <div className="mt-6 flex items-center gap-3">
+              <span className="text-xs font-semibold uppercase text-[#6B5E58]">
+                {lang === "bn" ? "সংখ্যা" : "Qty"}
+              </span>
+              <div className="flex items-center rounded-xl border border-[#E8DFD8] bg-white">
+                <button
+                  type="button"
+                  className="p-2.5 text-[#5C0A0A]"
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                >
+                  <FiMinus className="h-4 w-4" />
+                </button>
+                <span className="w-8 text-center text-sm font-semibold">{qty}</span>
+                <button
+                  type="button"
+                  className="p-2.5 text-[#5C0A0A]"
+                  onClick={() =>
+                    setQty((q) => Math.min(stock > 0 ? stock : q + 1, q + 1))
+                  }
+                >
+                  <FiPlus className="h-4 w-4" />
+                </button>
               </div>
-            )}
-
-            {productDesc && (
-              <p className="mt-4 text-sm leading-relaxed text-[#6B5E58]">
-                {productDesc}
-              </p>
-            )}
-
-            {product.fabric && (
-              <p className="mt-2 text-sm text-[#6B5E58]">
-                <span className="font-semibold text-[#5C0A0A]">
-                  {isBn ? "কাপড়" : "Fabric"}:
-                </span>{" "}
-                {product.fabric}
-              </p>
-            )}
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <motion.button
-                whileTap={outOfStock ? {} : { scale: 0.98 }}
-                type="button"
-                disabled={outOfStock}
-                onClick={handleAddToCart}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold transition ${
-                  outOfStock
-                    ? "cursor-not-allowed bg-[#E8DFD8] text-[#6B5E58]"
-                    : "bg-linear-to-r from-[#5C0A0A] to-[#7A1212] text-[#FAF7F2] shadow-lg shadow-[#5C0A0A]/20 hover:from-[#7A1212] hover:to-[#8B1A1A]"
-                }`}
-              >
-                <FiShoppingBag className="h-4 w-4" />
-                {outOfStock
-                  ? isBn
-                    ? "স্টকে নেই"
-                    : "Out of Stock"
-                  : added
-                    ? isBn
-                      ? "যোগ হয়েছে!"
-                      : "Added!"
-                    : isBn
-                      ? "কার্টে যোগ করুন"
-                      : "Add to Cart"}
-              </motion.button>
-
-              <button
-                type="button"
-                onClick={handleWishlist}
-                className={`flex items-center justify-center gap-2 rounded-xl border px-5 py-3.5 text-sm font-semibold transition ${
-                  wished
-                    ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
-                    : "border-[#C9B896] bg-white text-[#5C0A0A] hover:border-[#5C0A0A]"
-                }`}
-              >
-                <FiHeart
-                  className={`h-4 w-4 ${wished ? "fill-current" : ""}`}
-                />
-                {wished
-                  ? isBn
-                    ? "উইশলিস্টে আছে"
-                    : "Wishlisted"
-                  : isBn
-                    ? "উইশলিস্ট"
-                    : "Wishlist"}
-              </button>
             </div>
 
-            {/* COD note */}
-            <p className="mt-4 text-xs text-[#6B5E58]">
-              {outOfStock
-                ? isBn
-                  ? "স্টকে না থাকায় ক্যাশ অন ডেলিভারি প্রযোজ্য নয়।"
-                  : "Cash on Delivery unavailable — this item is out of stock."
-                : isBn
-                  ? "চেকআউটে ক্যাশ অন ডেলিভারি পাওয়া যাচ্ছে।"
-                  : "Cash on Delivery available at checkout."}
-            </p>
+            {fabric && (
+              <p className="mt-4 text-sm text-[#6B5E58]">
+                <span className="font-semibold text-[#1C1412]">
+                  {lang === "bn" ? "ফ্যাব্রিক:" : "Fabric:"}
+                </span>{" "}
+                {fabric}
+              </p>
+            )}
+
+            {description && (
+              <p className="mt-4 text-sm leading-relaxed text-[#6B5E58]">
+                {description}
+              </p>
+            )}
+
+            {/* CTAs */}
+            <div className="mt-8 flex flex-col gap-3">
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                type="button"
+                disabled={outOfStock}
+                onClick={handleBuyNow}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] py-3.5 text-sm font-semibold text-[#FAF7F2] shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FiZap className="h-4 w-4" />
+                {lang === "bn" ? "এখনই কিনুন (COD)" : "Buy Now (COD)"}
+              </motion.button>
+
+              <div className="flex gap-3">
+                <motion.button
+                  whileTap={{ scale: 0.98 }}
+                  type="button"
+                  disabled={outOfStock}
+                  onClick={handleAdd}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#5C0A0A] bg-white py-3.5 text-sm font-semibold text-[#5C0A0A] disabled:opacity-50"
+                >
+                  <FiShoppingBag className="h-4 w-4" />
+                  {lang === "bn" ? "কার্টে যোগ" : "Add to Cart"}
+                </motion.button>
+                <button
+                  type="button"
+                  onClick={handleWish}
+                  className={`rounded-xl border px-4 ${
+                    wished
+                      ? "border-[#5C0A0A] bg-[#F0E6E4] text-[#5C0A0A]"
+                      : "border-[#E8DFD8] text-[#C9B896]"
+                  }`}
+                  aria-label="Wishlist"
+                >
+                  <FiHeart className={`h-5 w-5 ${wished ? "fill-current" : ""}`} />
+                </button>
+              </div>
+            </div>
 
             <Link
               href="/products"
-              className="mt-6 text-sm font-medium text-[#5C0A0A] hover:text-[#7A1212] hover:underline"
+              className="mt-6 inline-block text-sm text-[#5C0A0A] hover:underline"
             >
-              {isBn ? "← শপে ফিরে যান" : "← Back to shop"}
+              ← {lang === "bn" ? "শপে ফিরুন" : "Back to shop"}
             </Link>
           </div>
         </div>
       </div>
+
+      {/* Size guide modal */}
+      <AnimatePresence>
+        {guideOpen && product.sizeGuide && (
+          <motion.div
+            className="fixed inset-0 z-[96] flex items-end justify-center sm:items-center sm:p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/50"
+              aria-label="Close"
+              onClick={() => setGuideOpen(false)}
+            />
+            <motion.div
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 16, opacity: 0 }}
+              className="relative z-10 max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-base font-bold text-[#1C1412]">
+                  {lang === "bn" ? "সাইজ গাইড" : "Size Guide"}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(false)}
+                  className="rounded-full p-2 hover:bg-[#F0E6E4]"
+                >
+                  <FiX className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[280px] text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#F0E6E4] text-[#1C1412]">
+                      <th className="px-3 py-2 font-semibold">
+                        {lang === "bn" ? "সাইজ" : "Size"}
+                      </th>
+                      <th className="px-3 py-2 font-semibold">
+                        {t(product.sizeGuide.lengthLabel, "Length")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lengthSizes.map((s) => (
+                      <tr key={s.label} className="border-b border-[#E8DFD8]">
+                        <td className="px-3 py-2 font-medium">{s.label}</td>
+                        <td className="px-3 py-2">
+                          {s.length}
+                          {s.unit ? ` ${s.unit}` : '"'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <table className="mt-4 w-full min-w-[280px] text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#F0E6E4] text-[#1C1412]">
+                      <th className="px-3 py-2 font-semibold">
+                        {t(product.sizeGuide.bodyLabel, "1/2 Chest")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bodySizes.map((b) => (
+                      <tr
+                        key={b.value || b.chest}
+                        className="border-b border-[#E8DFD8]"
+                      >
+                        <td className="px-3 py-2">
+                          {b.label || `${b.chest || b.value}"`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {product.sizeGuide.note && (
+                <p className="mt-4 text-[11px] leading-relaxed text-[#6B5E58]">
+                  {t(product.sizeGuide.note, "")}
+                </p>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

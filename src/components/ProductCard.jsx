@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -5,7 +6,11 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import toast from "react-hot-toast";
 import { FiHeart, FiShoppingBag } from "react-icons/fi";
-import { getPrimaryImage, getPrice } from "@/lib/api";
+import {
+  getPrimaryImage,
+  getPrice,
+  getTotalStock,
+} from "@/lib/api";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -16,23 +21,34 @@ const ProductCard = ({ product }) => {
   const { lang, t } = useLanguage();
 
   const price = getPrice(product);
+
   const hasDiscount =
-    product.discountPrice > 0 && product.discountPrice < product.regularPrice;
+    product.discountPrice > 0 &&
+    product.discountPrice < product.regularPrice;
+
   const img = getPrimaryImage(product);
   const name = t(product.name, "Product");
   const wished = isInWishlist(product);
-  const stock = Number(product.stock) || 0;
+
+  // Calculate total stock from product colors
+  const stock = getTotalStock(product);
   const outOfStock = stock <= 0;
 
   const handleAdd = () => {
     if (outOfStock) return;
+
     addToCart(product, { qty: 1 });
-    toast.success(lang === "bn" ? "কার্টে যোগ হয়েছে" : "Added to cart");
+
+    toast.success(
+      lang === "bn" ? "কার্টে যোগ হয়েছে" : "Added to cart"
+    );
   };
 
   const handleWish = () => {
     const adding = !wished;
+
     toggleWishlist(product);
+
     toast.success(
       adding
         ? lang === "bn"
@@ -62,7 +78,8 @@ const ProductCard = ({ product }) => {
                 outOfStock ? "opacity-70" : ""
               }`}
               unoptimized={
-                typeof img === "string" && img.includes("placehold.co")
+                typeof img === "string" &&
+                img.includes("placehold.co")
               }
             />
           ) : (
@@ -97,6 +114,7 @@ const ProductCard = ({ product }) => {
         <p className="text-[10px] font-medium uppercase tracking-wider text-[#C9B896]">
           {product.category}
         </p>
+
         <Link href={`/products/${product.slug}`}>
           <h3 className="mt-1 line-clamp-2 text-sm font-semibold text-[#1C1412] transition group-hover:text-[#5C0A0A]">
             {name}
@@ -107,6 +125,7 @@ const ProductCard = ({ product }) => {
           <span className="text-base font-bold text-[#1C1412]">
             ৳{Number(price).toLocaleString()}
           </span>
+
           {hasDiscount && (
             <span className="text-xs text-[#6B5E58] line-through">
               ৳{Number(product.regularPrice).toLocaleString()}
@@ -140,6 +159,7 @@ const ProductCard = ({ product }) => {
             }`}
           >
             <FiShoppingBag className="h-3.5 w-3.5" />
+
             {outOfStock
               ? lang === "bn"
                 ? "স্টক আউট"
@@ -148,6 +168,7 @@ const ProductCard = ({ product }) => {
                 ? "যোগ"
                 : "Add"}
           </button>
+
           <button
             type="button"
             onClick={handleWish}
@@ -158,7 +179,11 @@ const ProductCard = ({ product }) => {
             }`}
             aria-label="Wishlist"
           >
-            <FiHeart className={`h-4 w-4 ${wished ? "fill-current" : ""}`} />
+            <FiHeart
+              className={`h-4 w-4 ${
+                wished ? "fill-current" : ""
+              }`}
+            />
           </button>
         </div>
       </div>

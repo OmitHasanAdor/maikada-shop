@@ -47,16 +47,8 @@ export async function getBestSellers() {
   return res.json();
 }
 
-export function getPrimaryImage(product) {
-  if (!product?.images?.length) return "/placeholder-product.jpg";
-  const img = product.images[0];
-  return typeof img === "string" ? img : img.url;
-}
 
-export function getPrice(product) {
-  if (product.discountPrice > 0) return product.discountPrice;
-  return product.regularPrice;
-}
+
 
 export async function placeOrder(payload) {
   const res = await fetch(`${BASE}/orders`, {
@@ -145,4 +137,66 @@ export async function deleteProduct(id) {
     throw new Error(err.message || "Failed to delete product");
   }
   return res.json();
+}
+
+/** Effective selling price (supports pricing{} + legacy flat fields) */
+export function getPrice(product) {
+  if (!product) return 0;
+  const p = product.pricing || product;
+  const regular = Number(p.regularPrice ?? product.regularPrice) || 0;
+  const discount = Number(p.discountPrice ?? product.discountPrice) || 0;
+  if (discount > 0 && (regular === 0 || discount < regular)) return discount;
+  return regular || Number(product.price) || 0;
+}
+
+export function getRegularPrice(product) {
+  if (!product) return 0;
+  const p = product.pricing || product;
+  return (
+    Number(p.regularPrice ?? product.regularPrice) ||
+    Number(product.price) ||
+    0
+  );
+}
+
+export function hasDiscount(product) {
+  if (!product) return false;
+  const regular = getRegularPrice(product);
+  const price = getPrice(product);
+  return price > 0 && regular > price;
+}
+
+/** Primary image: colors[0] front → legacy images[0] */
+export function getPrimaryImage(product) {
+  if (!product) return "";
+
+  if (Array.isArray(product.colors) && product.colors.length > 0) {
+    const c = product.colors[0];
+    const imgs = c.images || [];
+    const front = imgs.find((im) => im?.angle === "front") || imgs[0];
+    if (front) {
+      return typeof front === "string" ? front : front.url || "";
+    }
+  }
+
+  if (Array.isArray(product.images) && product.images.length > 0) {
+    const img = product.images[0];
+    return typeof img === "string" ? img : img?.url || "";
+  }
+
+  if (typeof product.image === "string") return product.image;
+
+  return "";
+}
+
+/** Optional: total stock across color variants */
+export function getTotalStock(product) {
+  if (!product) return 0;
+  if (Array.isArray(product.colors) && product.colors.length > 0) {
+    return product.colors.reduce(
+      (sum, c) => sum + (Number(c.stock) || 0),
+      0
+    );
+  }
+  return Number(product.stock) || 0;
 }

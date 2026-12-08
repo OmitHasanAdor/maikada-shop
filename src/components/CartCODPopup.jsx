@@ -19,6 +19,27 @@ export default function CartCODPopup() {
   } = useCart();
   const { lang } = useLanguage();
 
+  const lineKey = (item) =>
+    `${item.id}-${item.size}-${item.color}-${item.chest || ""}-${item.withHijab ? 1 : 0}`;
+
+  const metaLine = (item) =>
+    [
+      item.color,
+      item.size ? (lang === "bn" ? `লম্বা ${item.size}` : `Len ${item.size}`) : null,
+      item.chest
+        ? lang === "bn"
+          ? `চেস্ট ${item.chest}`
+          : `Chest ${item.chest}`
+        : null,
+      item.withHijab
+        ? lang === "bn"
+          ? "হিজাবসহ"
+          : "With hijab"
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
   return (
     <AnimatePresence>
       {cartPopupOpen && (
@@ -72,7 +93,7 @@ export default function CartCODPopup() {
               ) : (
                 cart.map((item) => (
                   <div
-                    key={`${item.id}-${item.size}-${item.color}`}
+                    key={lineKey(item)}
                     className="flex gap-3 rounded-xl border border-[#E8DFD8] bg-white p-2.5"
                   >
                     <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-[#F0E6E4]">
@@ -91,9 +112,9 @@ export default function CartCODPopup() {
                       <p className="line-clamp-2 text-xs font-semibold text-[#1C1412]">
                         {item.name}
                       </p>
-                      {(item.size || item.color) && (
+                      {metaLine(item) && (
                         <p className="text-[10px] text-[#6B5E58]">
-                          {[item.color, item.size].filter(Boolean).join(" · ")}
+                          {metaLine(item)}
                         </p>
                       )}
                       <p className="mt-0.5 text-xs font-bold text-[#1C1412]">
@@ -109,7 +130,9 @@ export default function CartCODPopup() {
                                 item.id,
                                 item.size,
                                 item.color,
-                                item.qty - 1
+                                item.qty - 1,
+                                item.chest,
+                                item.withHijab
                               )
                             }
                           >
@@ -124,7 +147,9 @@ export default function CartCODPopup() {
                                 item.id,
                                 item.size,
                                 item.color,
-                                item.qty + 1
+                                item.qty + 1,
+                                item.chest,
+                                item.withHijab
                               )
                             }
                           >
@@ -135,7 +160,13 @@ export default function CartCODPopup() {
                           type="button"
                           className="text-[10px] text-red-600"
                           onClick={() =>
-                            removeFromCart(item.id, item.size, item.color)
+                            removeFromCart(
+                              item.id,
+                              item.size,
+                              item.color,
+                              item.chest,
+                              item.withHijab
+                            )
                           }
                         >
                           {lang === "bn" ? "সরান" : "Remove"}
@@ -174,7 +205,9 @@ export default function CartCODPopup() {
                   onClick={closeCartPopup}
                   className="mt-2 w-full py-2 text-center text-xs text-[#6B5E58]"
                 >
-                  {lang === "bn" ? "কেনাকাটা চালিয়ে যান" : "Continue shopping"}
+                  {lang === "bn"
+                    ? "কেনাকাটা চালিয়ে যান"
+                    : "Continue shopping"}
                 </button>
               </div>
             )}

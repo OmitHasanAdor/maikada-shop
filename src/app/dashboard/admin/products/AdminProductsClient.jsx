@@ -4,12 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import {
-  getProducts,
-  createProduct,
-  updateProduct,
-  deleteProduct,
-} from "@/lib/api";
+import { getProducts, deleteProduct } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 
 const CATEGORIES = [
@@ -20,92 +15,32 @@ const CATEGORIES = [
   { key: "accessories", labelEn: "Accessories", labelBn: "অ্যাক্সেসরিজ" },
 ];
 
-const emptyForm = {
-  nameEn: "",
-  nameBn: "",
-  slug: "",
-  productCode: "",
-  category: "burkha",
-  subcategory: "",
-  descriptionEn: "",
-  descriptionBn: "",
-  regularPrice: "",
-  discountPrice: "0",
-  images: "",
-  colors: "",
-  sizes: "",
-  fabric: "",
-  stock: "0",
-  isFeatured: false,
-  isNewArrival: false,
-  isBestSeller: false,
-};
-
-function slugify(text) {
-  return String(text)
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/\s+/g, "-");
+function getListPrice(p) {
+  const pricing = p.pricing || p;
+  const regular = Number(pricing.regularPrice) || 0;
+  const discount = Number(pricing.discountPrice) || 0;
+  if (discount > 0 && discount < regular) return discount;
+  return regular;
 }
 
-function toPayload(form) {
-  return {
-    name: { en: form.nameEn.trim(), bn: form.nameBn.trim() },
-    slug: form.slug.trim() || slugify(form.nameEn),
-    productCode: form.productCode.trim(),
-    category: form.category,
-    subcategory: form.subcategory.trim(),
-    description: {
-      en: form.descriptionEn.trim(),
-      bn: form.descriptionBn.trim(),
-    },
-    regularPrice: Number(form.regularPrice) || 0,
-    discountPrice: Number(form.discountPrice) || 0,
-    images: form.images
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean),
-    colors: form.colors
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
-    sizes: form.sizes
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
-    fabric: form.fabric.trim(),
-    stock: Number(form.stock) || 0,
-    isFeatured: !!form.isFeatured,
-    isNewArrival: !!form.isNewArrival,
-    isBestSeller: !!form.isBestSeller,
-  };
+function getListImage(p) {
+  if (Array.isArray(p.colors) && p.colors.length) {
+    const imgs = p.colors[0].images || [];
+    const front = imgs.find((im) => im.angle === "front") || imgs[0];
+    if (front) return typeof front === "string" ? front : front.url;
+  }
+  if (p.images?.length) {
+    const img = p.images[0];
+    return typeof img === "string" ? img : img?.url;
+  }
+  return "";
 }
 
-function fromProduct(p) {
-  return {
-    nameEn: p.name?.en || "",
-    nameBn: p.name?.bn || "",
-    slug: p.slug || "",
-    productCode: p.productCode || "",
-    category: p.category || "burkha",
-    subcategory: p.subcategory || "",
-    descriptionEn: p.description?.en || "",
-    descriptionBn: p.description?.bn || "",
-    regularPrice: String(p.regularPrice ?? ""),
-    discountPrice: String(p.discountPrice ?? "0"),
-    images: (p.images || [])
-      .map((img) => (typeof img === "string" ? img : img?.url))
-      .filter(Boolean)
-      .join("\n"),
-    colors: (p.colors || []).join(", "),
-    sizes: (p.sizes || []).join(", "),
-    fabric: p.fabric || "",
-    stock: String(p.stock ?? "0"),
-    isFeatured: !!p.isFeatured,
-    isNewArrival: !!p.isNewArrival,
-    isBestSeller: !!p.isBestSeller,
-  };
+function getListStock(p) {
+  if (Array.isArray(p.colors) && p.colors.length) {
+    return p.colors.reduce((s, c) => s + (Number(c.stock) || 0), 0);
+  }
+  return Number(p.stock) || 0;
 }
 
 export default function AdminProductsClient() {
@@ -115,10 +50,6 @@ export default function AdminProductsClient() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [form, setForm] = useState(emptyForm);
-  const [editId, setEditId] = useState(null);
-  const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   const catLabel = (key) => {
     const found = CATEGORIES.find((c) => c.key === key);
@@ -127,6 +58,7 @@ export default function AdminProductsClient() {
 
   const load = () => {
     setLoading(true);
+    setError("");
     getProducts()
       .then((data) => setProducts(Array.isArray(data) ? data : []))
       .catch((e) => {
@@ -140,66 +72,7 @@ export default function AdminProductsClient() {
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const onChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-  };
-
-  const openCreate = () => {
-    setEditId(null);
-    setForm(emptyForm);
-    setOpen(true);
-    setError("");
-  };
-
-  const openEdit = (p) => {
-    setEditId(p._id);
-    setForm(fromProduct(p));
-    setOpen(true);
-    setError("");
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setError("");
-    try {
-      const payload = toPayload(form);
-      if (!payload.name.en || !payload.productCode) {
-        const msg = isBn
-          ? "নাম (EN) ও প্রোডাক্ট কোড আবশ্যক"
-          : "Name (EN) and product code are required";
-        setError(msg);
-        toast.error(msg);
-        return;
-      }
-      if (editId) {
-        await updateProduct(editId, payload);
-        toast.success(isBn ? "পণ্য আপডেট হয়েছে" : "Product updated");
-      } else {
-        await createProduct({
-          ...payload,
-          createdAt: new Date().toISOString(),
-        });
-        toast.success(isBn ? "পণ্য তৈরি হয়েছে" : "Product created");
-      }
-      setOpen(false);
-      setForm(emptyForm);
-      setEditId(null);
-      load();
-    } catch (err) {
-      setError(err.message);
-      toast.error(err.message || (isBn ? "সেভ ব্যর্থ" : "Save failed"));
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleDelete = async (id) => {
     const confirmMsg = isBn
@@ -225,17 +98,16 @@ export default function AdminProductsClient() {
           </h1>
           <p className="mt-1 text-sm text-[#6B5E58]">
             {isBn
-              ? "তৈরি করুন, সম্পাদনা করুন ও ইনভেন্টরি ম্যানেজ করুন"
-              : "Create, edit and manage inventory"}
+              ? "মাল্টিকালার · Cloudinary · লিস্ট ও ডিলিট"
+              : "Multi-color · Cloudinary · list & delete"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
+        <Link
+          href="/dashboard/admin/products/add"
           className="rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] shadow-md shadow-[#5C0A0A]/25 transition hover:opacity-95"
         >
           {isBn ? "+ পণ্য যোগ করুন" : "+ Add product"}
-        </button>
+        </Link>
       </div>
 
       {error && (
@@ -244,167 +116,37 @@ export default function AdminProductsClient() {
         </p>
       )}
 
-      {/* Form panel */}
-      {open && (
-        <form
-          onSubmit={handleSubmit}
-          className="mb-8 rounded-2xl border border-[#C9B896]/40 bg-white p-5 shadow-sm sm:p-6"
-        >
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#5C0A0A]">
-              {editId
-                ? isBn
-                  ? "পণ্য সম্পাদনা"
-                  : "Edit product"
-                : isBn
-                  ? "নতুন পণ্য"
-                  : "New product"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-sm text-[#6B5E58] hover:text-[#5C0A0A]"
-            >
-              {isBn ? "বন্ধ" : "Close"}
-            </button>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={isBn ? "নাম (EN) *" : "Name (EN) *"} name="nameEn" value={form.nameEn} onChange={onChange} required />
-            <Field label={isBn ? "নাম (BN)" : "Name (BN)"} name="nameBn" value={form.nameBn} onChange={onChange} />
-            <Field label={isBn ? "স্লাগ" : "Slug"} name="slug" value={form.slug} onChange={onChange} placeholder={isBn ? "খালি রাখলে নাম থেকে তৈরি হবে" : "auto from name if empty"} />
-            <Field label={isBn ? "প্রোডাক্ট কোড *" : "Product code *"} name="productCode" value={form.productCode} onChange={onChange} required />
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
-                {isBn ? "ক্যাটাগরি" : "Category"}
-              </label>
-              <select
-                name="category"
-                value={form.category}
-                onChange={onChange}
-                className="w-full rounded-xl border border-[#C9B896]/40 bg-[#FBF8F1]/80 px-3 py-2.5 text-sm text-[#5C0A0A] outline-none focus:ring-2 focus:ring-[#C9B896]/40"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {isBn ? c.labelBn : c.labelEn}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <Field label={isBn ? "সাবক্যাটাগরি" : "Subcategory"} name="subcategory" value={form.subcategory} onChange={onChange} />
-            <Field label={isBn ? "নিয়মিত মূল্য *" : "Regular price *"} name="regularPrice" type="number" value={form.regularPrice} onChange={onChange} required />
-            <Field label={isBn ? "ডিসকাউন্ট মূল্য" : "Discount price"} name="discountPrice" type="number" value={form.discountPrice} onChange={onChange} />
-            <Field label={isBn ? "স্টক *" : "Stock *"} name="stock" type="number" value={form.stock} onChange={onChange} required />
-            <Field label={isBn ? "কাপড়" : "Fabric"} name="fabric" value={form.fabric} onChange={onChange} />
-            <Field
-              label={isBn ? "রঙ (কমা দিয়ে)" : "Colors (comma separated)"}
-              name="colors"
-              value={form.colors}
-              onChange={onChange}
-              placeholder={isBn ? "কালো, নেভি" : "Black, Navy"}
-            />
-            <Field
-              label={isBn ? "সাইজ (কমা দিয়ে)" : "Sizes (comma separated)"}
-              name="sizes"
-              value={form.sizes}
-              onChange={onChange}
-              placeholder="52, 54, 56, 58"
-            />
-
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
-                {isBn ? "বিবরণ (EN)" : "Description (EN)"}
-              </label>
-              <textarea
-                name="descriptionEn"
-                value={form.descriptionEn}
-                onChange={onChange}
-                rows={2}
-                className="w-full rounded-xl border border-[#C9B896]/40 bg-[#FBF8F1]/80 px-3 py-2.5 text-sm text-[#5C0A0A] outline-none focus:ring-2 focus:ring-[#C9B896]/40"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
-                {isBn ? "বিবরণ (BN)" : "Description (BN)"}
-              </label>
-              <textarea
-                name="descriptionBn"
-                value={form.descriptionBn}
-                onChange={onChange}
-                rows={2}
-                className="w-full rounded-xl border border-[#C9B896]/40 bg-[#FBF8F1]/80 px-3 py-2.5 text-sm text-[#5C0A0A] outline-none focus:ring-2 focus:ring-[#C9B896]/40"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
-                {isBn
-                  ? "ছবির URL (প্রতি লাইনে একটি)"
-                  : "Image URLs (one per line)"}
-              </label>
-              <textarea
-                name="images"
-                value={form.images}
-                onChange={onChange}
-                rows={3}
-                placeholder="https://..."
-                className="w-full rounded-xl border border-[#C9B896]/40 bg-[#FBF8F1]/80 px-3 py-2.5 text-sm text-[#5C0A0A] outline-none focus:ring-2 focus:ring-[#C9B896]/40"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-4 sm:col-span-2">
-              <Check label={isBn ? "ফিচার্ড" : "Featured"} name="isFeatured" checked={form.isFeatured} onChange={onChange} />
-              <Check label={isBn ? "নতুন" : "New arrival"} name="isNewArrival" checked={form.isNewArrival} onChange={onChange} />
-              <Check label={isBn ? "বেস্ট সেলার" : "Best seller"} name="isBestSeller" checked={form.isBestSeller} onChange={onChange} />
-            </div>
-          </div>
-
-          <div className="mt-5 flex gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-5 py-2.5 text-sm font-semibold text-[#FAF7F2] shadow-md shadow-[#5C0A0A]/25 transition hover:opacity-95 disabled:opacity-60"
-            >
-              {saving
-                ? isBn
-                  ? "সেভ হচ্ছে..."
-                  : "Saving..."
-                : editId
-                  ? isBn
-                    ? "আপডেট"
-                    : "Update"
-                  : isBn
-                    ? "তৈরি করুন"
-                    : "Create"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-xl border border-[#C9B896]/40 px-5 py-2.5 text-sm text-[#6B5E58] transition hover:border-[#C9B896] hover:text-[#5C0A0A]"
-            >
-              {isBn ? "বাতিল" : "Cancel"}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Table */}
       {loading ? (
         <p className="text-sm text-[#C9B896]">
           {isBn ? "পণ্য লোড হচ্ছে..." : "Loading products..."}
         </p>
       ) : products.length === 0 ? (
         <div className="rounded-2xl border border-[#C9B896]/40 bg-white py-16 text-center text-sm text-[#6B5E58]">
-          {isBn
-            ? "কোনো পণ্য নেই। “পণ্য যোগ করুন”-এ ক্লিক করুন।"
-            : "No products. Click “Add product”."}
+          {isBn ? (
+            <>
+              কোনো পণ্য নেই।{" "}
+              <Link
+                href="/dashboard/admin/products/add"
+                className="font-semibold text-[#5C0A0A] underline"
+              >
+                পণ্য যোগ করুন
+              </Link>
+            </>
+          ) : (
+            <>
+              No products.{" "}
+              <Link
+                href="/dashboard/admin/products/add"
+                className="font-semibold text-[#5C0A0A] underline"
+              >
+                Add product
+              </Link>
+            </>
+          )}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[#C9B896]/40 bg-white shadow-sm">
-          <table className="w-full min-w-200 text-left text-sm">
+          <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="border-b border-[#E8DFD8] bg-[#FBF8F1]/80 text-xs uppercase tracking-wider text-[#6B5E58]">
                 <th className="px-4 py-3 font-medium">
@@ -420,6 +162,9 @@ export default function AdminProductsClient() {
                   {isBn ? "স্টক" : "Stock"}
                 </th>
                 <th className="px-4 py-3 font-medium">
+                  {isBn ? "রঙ" : "Colors"}
+                </th>
+                <th className="px-4 py-3 font-medium">
                   {isBn ? "ট্যাগ" : "Flags"}
                 </th>
                 <th className="px-4 py-3 font-medium">
@@ -429,17 +174,16 @@ export default function AdminProductsClient() {
             </thead>
             <tbody>
               {products.map((p) => {
-                const img =
-                  typeof p.images?.[0] === "string"
-                    ? p.images[0]
-                    : p.images?.[0]?.url;
-                const price =
-                  p.discountPrice > 0 ? p.discountPrice : p.regularPrice;
+                const img = getListImage(p);
+                const price = getListPrice(p);
+                const stock = getListStock(p);
+                const colorCount = Array.isArray(p.colors) ? p.colors.length : 0;
                 const displayName =
                   (isBn ? p.name?.bn : p.name?.en) ||
                   p.name?.en ||
                   p.name?.bn ||
                   "—";
+
                 return (
                   <tr
                     key={p._id}
@@ -464,7 +208,7 @@ export default function AdminProductsClient() {
                             {displayName}
                           </p>
                           <p className="text-xs text-[#6B5E58]">
-                            {p.productCode}
+                            {p.productCode || p.slug}
                           </p>
                         </div>
                       </div>
@@ -478,13 +222,34 @@ export default function AdminProductsClient() {
                     <td className="px-4 py-3">
                       <span
                         className={
-                          Number(p.stock) <= 0
+                          stock <= 0
                             ? "font-medium text-[#7A1212]"
                             : "text-emerald-700"
                         }
                       >
-                        {p.stock ?? 0}
+                        {stock}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 text-[#6B5E58]">
+                      {colorCount > 0 ? (
+                        <span className="inline-flex items-center gap-1">
+                          {p.colors.slice(0, 4).map((c) => (
+                            <span
+                              key={c.code || c.hex}
+                              className="inline-block h-3.5 w-3.5 rounded-full border border-white shadow-sm"
+                              style={{
+                                backgroundColor: c.hex || "#ccc",
+                              }}
+                              title={c.name?.en || c.code}
+                            />
+                          ))}
+                          {colorCount > 4 ? (
+                            <span className="text-[10px]">+{colorCount - 4}</span>
+                          ) : null}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="px-4 py-3 text-[10px] text-[#6B5E58]">
                       {[
@@ -496,20 +261,14 @@ export default function AdminProductsClient() {
                         .join(" · ") || "—"}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Link
                           href={`/products/${p.slug}`}
                           className="text-xs text-[#6B5E58] hover:text-[#5C0A0A]"
+                          target="_blank"
                         >
                           {isBn ? "দেখুন" : "View"}
                         </Link>
-                        <button
-                          type="button"
-                          onClick={() => openEdit(p)}
-                          className="text-xs font-medium text-[#5C0A0A] hover:underline"
-                        >
-                          {isBn ? "সম্পাদনা" : "Edit"}
-                        </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(p._id)}
@@ -527,39 +286,5 @@ export default function AdminProductsClient() {
         </div>
       )}
     </div>
-  );
-}
-
-function Field({ label, name, value, onChange, type = "text", required, placeholder }) {
-  return (
-    <div>
-      <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
-        {label}
-      </label>
-      <input
-        type={type}
-        name={name}
-        value={value}
-        onChange={onChange}
-        required={required}
-        placeholder={placeholder}
-        className="w-full rounded-xl border border-[#C9B896]/40 bg-[#FBF8F1]/80 px-3 py-2.5 text-sm text-[#5C0A0A] outline-none placeholder:text-[#6B5E58]/60 focus:ring-2 focus:ring-[#C9B896]/40"
-      />
-    </div>
-  );
-}
-
-function Check({ label, name, checked, onChange }) {
-  return (
-    <label className="flex items-center gap-2 text-sm text-[#6B5E58]">
-      <input
-        type="checkbox"
-        name={name}
-        checked={checked}
-        onChange={onChange}
-        className="rounded border-[#C9B896] text-[#5C0A0A] focus:ring-[#C9B896]/40"
-      />
-      {label}
-    </label>
   );
 }

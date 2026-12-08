@@ -23,28 +23,74 @@ export function CartProvider({ children }) {
   const openCartPopup = () => setCartPopupOpen(true);
   const closeCartPopup = () => setCartPopupOpen(false);
 
-  const addToCart = (product, { size = "", color = "", qty = 1 } = {}) => {
+  /**
+   * product: may include flat regularPrice/discountPrice/hijabAddonPrice
+   * opts: size (length label), color, chest (body), withHijab, qty, openPopup
+   */
+  const addToCart = (
+    product,
+    {
+      size = "",
+      color = "",
+      qty = 1,
+      chest = "",
+      withHijab = false,
+      openPopup = true,
+    } = {}
+  ) => {
     setCart((prev) => {
       const id = product._id || product.slug;
+      const chestKey = chest || "";
+      const hijabKey = Boolean(withHijab);
+
       const idx = prev.findIndex(
-        (i) => i.id === id && i.size === size && i.color === color
+        (i) =>
+          i.id === id &&
+          i.size === size &&
+          i.color === color &&
+          (i.chest || "") === chestKey &&
+          Boolean(i.withHijab) === hijabKey
       );
+
+      // Price: flat fields (details page flattens pricing{})
+      let price =
+        product.discountPrice > 0
+          ? Number(product.discountPrice)
+          : Number(product.regularPrice) || Number(product.price) || 0;
+
+      if (hijabKey && Number(product.hijabAddonPrice) > 0) {
+        price = price + Number(product.hijabAddonPrice);
+      }
+
+      // Image: color front → legacy images
+      let image = "";
+      if (Array.isArray(product.colors) && product.colors.length) {
+        const c =
+          product.colors.find(
+            (x) => x.code === color || x.name?.en === color
+          ) || product.colors[0];
+        const imgs = c?.images || [];
+        const front =
+          imgs.find((im) => im.angle === "front") || imgs[0];
+        image =
+          typeof front === "string" ? front : front?.url || "";
+      } else {
+        image =
+          typeof product.images?.[0] === "string"
+            ? product.images[0]
+            : product.images?.[0]?.url || product.image || "";
+      }
 
       if (idx > -1) {
         const next = [...prev];
-        next[idx] = { ...next[idx], qty: next[idx].qty + qty };
+        next[idx] = {
+          ...next[idx],
+          qty: next[idx].qty + qty,
+          price,
+          image: image || next[idx].image,
+        };
         return next;
       }
-
-      const price =
-        product.discountPrice > 0
-          ? product.discountPrice
-          : product.regularPrice;
-
-      const image =
-        typeof product.images?.[0] === "string"
-          ? product.images[0]
-          : product.images?.[0]?.url || "";
 
       return [
         ...prev,
@@ -56,20 +102,27 @@ export function CartProvider({ children }) {
           image,
           size,
           color,
+          chest: chestKey,
+          withHijab: hijabKey,
           qty,
         },
       ];
     });
 
-    // প্রতিবার add → COD cart popup (পুরো cart সহ)
-    setCartPopupOpen(true);
+    if (openPopup !== false) {
+      setCartPopupOpen(true);
+    }
   };
 
-  const updateQty = (id, size, color, qty) => {
+  const updateQty = (id, size, color, qty, chest = "", withHijab = false) => {
     setCart((prev) =>
       prev
         .map((i) =>
-          i.id === id && i.size === size && i.color === color
+          i.id === id &&
+          i.size === size &&
+          i.color === color &&
+          (i.chest || "") === (chest || "") &&
+          Boolean(i.withHijab) === Boolean(withHijab)
             ? { ...i, qty: Math.max(1, qty) }
             : i
         )
@@ -77,10 +130,23 @@ export function CartProvider({ children }) {
     );
   };
 
-  const removeFromCart = (id, size, color) => {
+  const removeFromCart = (
+    id,
+    size,
+    color,
+    chest = "",
+    withHijab = false
+  ) => {
     setCart((prev) =>
       prev.filter(
-        (i) => !(i.id === id && i.size === size && i.color === color)
+        (i) =>
+          !(
+            i.id === id &&
+            i.size === size &&
+            i.color === color &&
+            (i.chest || "") === (chest || "") &&
+            Boolean(i.withHijab) === Boolean(withHijab)
+          )
       )
     );
   };

@@ -19,6 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
+  metadataBase: new URL("https://maikada.shop"),
   title: {
     default: "Maikada | Modest Fashion",
     template: "%s | Maikada",
@@ -34,11 +35,35 @@ export const metadata = {
     "Islamic clothing",
     "Bangladesh",
   ],
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "192x192" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     title: "Maikada | Modest Fashion",
     description: "Modesty meets elegance — premium modest wear for women.",
     type: "website",
     locale: "en_US",
+    url: "https://maikada.shop",
+    siteName: "Maikada",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Maikada | Modest Fashion",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Maikada | Modest Fashion",
+    description: "Modesty meets elegance — premium modest wear for women.",
+    images: ["/og-image.png"],
   },
   robots: {
     index: true,

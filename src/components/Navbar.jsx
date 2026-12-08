@@ -171,7 +171,7 @@ const Navbar = () => {
        {/* Logo — wide SVG wordmark */}
 <Link
   href="/"
-  className="relative block h-6 w-[7.5rem] shrink-0 sm:h-9 sm:w-[9.5rem] md:h-10 md:w-[11rem]"
+  className="relative block h-6 w-[7.5rem] shrink-0 sm:h-8 sm:w-[9.5rem] md:h-10 md:w-[11rem]"
   aria-label="Maikada Home"
 >
   <Image
