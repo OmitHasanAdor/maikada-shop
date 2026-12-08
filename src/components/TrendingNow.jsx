@@ -22,7 +22,7 @@ const TrendingNow = ({ products = [] }) => {
               {lang === "bn" ? "বাছাইকৃত" : "Handpicked"}
             </p>
             <h2 className="mt-1 text-2xl font-bold text-[#FAF7F2] sm:text-3xl">
-              {lang === "bn" ? "নতুন পণ্য" : "New Products"}
+              {lang === "bn" ? "আমাদের পণ্য" : "Our Products"}
             </h2>
           </div>
           <Link

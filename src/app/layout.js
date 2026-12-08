@@ -4,6 +4,9 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Suspense } from "react";
 import Providers from "@/components/Providers";
+import WelcomePopup from "@/components/WelcomePopup";
+import FloatingContact from "@/components/FloatingContact";
+import CartCODPopup from "@/components/CartCODPopup";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -61,6 +64,9 @@ export default function RootLayout({ children }) {
           </Suspense>
           <main className="flex-1">{children}</main>
           <Footer />
+          <WelcomePopup />
+          <FloatingContact />
+          <CartCODPopup />
         </Providers>
       </body>
     </html>

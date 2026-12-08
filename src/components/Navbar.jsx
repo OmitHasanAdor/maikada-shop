@@ -167,23 +167,22 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 border-b border-[#E8DFD8]/90 bg-[#F7F3EE]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
-        <Link href="/" className="flex shrink-0 items-center gap-2.5">
-          <span className="relative h-10 w-10 overflow-hidden rounded-xl shadow-sm shadow-[#5C0A0A]/20 sm:h-11 sm:w-11">
-            <Image
-              src="/logo.png"
-              alt="Maikada"
-              fill
-              priority
-              className="object-cover"
-              sizes="44px"
-            />
-          </span>
-          <span className="hidden text-lg font-bold tracking-tight text-[#1C1412] sm:inline">
-            Maikada
-          </span>
-        </Link>
-
+      
+       {/* Logo — wide SVG wordmark */}
+<Link
+  href="/"
+  className="relative block h-6 w-[7.5rem] shrink-0 sm:h-9 sm:w-[9.5rem] md:h-10 md:w-[11rem]"
+  aria-label="Maikada Home"
+>
+  <Image
+    src="/logo.svg"
+    alt="Maikada"
+    fill
+    priority
+    className="object-contain object-left"
+    sizes="(max-width: 640px) 120px, (max-width: 768px) 152px, 176px"
+  />
+</Link>
         {/* Desktop nav */}
         <nav className="hidden items-center gap-0.5 lg:flex">
           {navLinks.map((link) => {

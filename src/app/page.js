@@ -35,10 +35,10 @@ export default async function HomePage() {
   return (
     <>
       <Banner />
-      <ShopByCategory categories={categories} />
+      {/* <ShopByCategory categories={categories} /> */}
       <FeaturedProducts products={featured} />
       <TrendingNow products={trending} />
-      <BestSellers products={bestSellers} />
+      {/* <BestSellers products={bestSellers} /> */}
       <WhatIsMaikada />
       <WhyMaikada />
     </>

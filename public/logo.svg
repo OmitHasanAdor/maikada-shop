@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190" width="760" height="190" role="img" aria-label="Maikada Animated Logo">
+  <defs>
+    <linearGradient id="maikadaMaroonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6B161E" />
+      <stop offset="50%" stop-color="#4A0E14" />
+      <stop offset="100%" stop-color="#2B070B" />
+    </linearGradient>
+
+    <linearGradient id="maroonHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8A1E28" />
+      <stop offset="50%" stop-color="#561017" />
+      <stop offset="100%" stop-color="#3A090E" />
+    </linearGradient>
+
+    <style>
+      .logo-outline {
+        fill: none;
+        stroke: #4A0E14;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1200;
+        stroke-dashoffset: 1200;
+        animation: sailDraw 9s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+      }
+
+      .logo-fill {
+        fill: url(#maikadaMaroonGrad);
+        opacity: 0;
+        animation: sailFill 9s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+      }
+
+      .swash-outline {
+        fill: none;
+        stroke: #6B161E;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 900;
+        stroke-dashoffset: 900;
+        animation: swashDraw 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+
+      .swash-fill {
+        fill: url(#maroonHighlight);
+        opacity: 0;
+        animation: sailFill 9s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+      }
+
+      @keyframes sailDraw {
+        0% {
+          stroke-dashoffset: 1200;
+          opacity: 1;
+        }
+        42% {
+          stroke-dashoffset: 0;
+          opacity: 1;
+        }
+        78% {
+          stroke-dashoffset: 0;
+          opacity: 0.35;
+        }
+        92%, 100% {
+          stroke-dashoffset: 1200;
+          opacity: 0.9;
+        }
+      }
+
+      @keyframes swashDraw {
+        0% {
+          stroke-dashoffset: 900;
+          opacity: 1;
+        }
+        38% {
+          stroke-dashoffset: 0;
+          opacity: 1;
+        }
+        82% {
+          stroke-dashoffset: 0;
+          opacity: 0.4;
+        }
+        94%, 100% {
+          stroke-dashoffset: 900;
+          opacity: 0.9;
+        }
+      }
+
+      @keyframes sailFill {
+        0%, 24% {
+          opacity: 0;
+        }
+        46%, 82% {
+          opacity: 1;
+        }
+        94%, 100% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </defs>
+
+  
+  <g id="letter-M" transform="translate(18, 12)">
+    <path class="swash-outline" d="M 6,22 C 42,14 68,38 90,82 C 110,122 126,152 158,154 C 128,150 112,120 92,78 C 70,34 44,12 6,22 Z" />
+    <path class="swash-fill" d="M 6,22 C 42,14 68,38 90,82 C 110,122 126,152 158,154 C 128,150 112,120 92,78 C 70,34 44,12 6,22 Z" />
+
+    <path class="logo-outline" d="M 56,36 L 63,36 L 63,116 L 71,120 L 50,120 L 56,116 Z" />
+    <path class="logo-fill" d="M 56,36 L 63,36 L 63,116 L 71,120 L 50,120 L 56,116 Z" />
+
+    <path class="logo-outline" d="M 104,98 L 142,32 L 150,32 L 150,116 L 158,120 L 135,120 L 142,116 L 142,44 L 106,104 Z" />
+    <path class="logo-fill" d="M 104,98 L 142,32 L 150,32 L 150,116 L 158,120 L 135,120 L 142,116 L 142,44 L 106,104 Z" />
+  </g>
+
+  
+  <g id="letter-A" transform="translate(192, 36)">
+    <path class="logo-outline" d="M 42,0 L 47,0 L 76,88 L 83,92 L 58,92 L 65,88 L 57,62 L 25,62 L 16,88 L 24,92 L 4,92 L 11,88 Z M 27,56 L 55,56 L 41,14 Z" />
+    <path class="logo-fill" d="M 42,0 L 47,0 L 76,88 L 83,92 L 58,92 L 65,88 L 57,62 L 25,62 L 16,88 L 24,92 L 4,92 L 11,88 Z M 27,56 L 55,56 L 41,14 Z" />
+  </g>
+
+  
+  <g id="letter-I" transform="translate(286, 36)">
+    <path class="logo-outline" d="M 4,0 L 28,0 L 20,4 L 20,88 L 28,92 L 4,92 L 12,88 L 12,4 Z" />
+    <path class="logo-fill" d="M 4,0 L 28,0 L 20,4 L 20,88 L 28,92 L 4,92 L 12,88 L 12,4 Z" />
+  </g>
+
+  
+  <g id="letter-K" transform="translate(328, 36)">
+    <path class="logo-outline" d="M 4,0 L 28,0 L 20,4 L 20,45 L 54,6 L 47,0 L 72,0 L 62,6 L 34,38 L 65,88 L 74,92 L 47,92 L 54,88 L 27,45 L 20,53 L 20,88 L 28,92 L 4,92 L 12,88 L 12,4 Z" />
+    <path class="logo-fill" d="M 4,0 L 28,0 L 20,4 L 20,45 L 54,6 L 47,0 L 72,0 L 62,6 L 34,38 L 65,88 L 74,92 L 47,92 L 54,88 L 27,45 L 20,53 L 20,88 L 28,92 L 4,92 L 12,88 L 12,4 Z" />
+  </g>
+
+  
+  <g id="letter-A2" transform="translate(410, 36)">
+    <path class="logo-outline" d="M 42,0 L 47,0 L 76,88 L 83,92 L 58,92 L 65,88 L 57,62 L 25,62 L 16,88 L 24,92 L 4,92 L 11,88 Z M 27,56 L 55,56 L 41,14 Z" />
+    <path class="logo-fill" d="M 42,0 L 47,0 L 76,88 L 83,92 L 58,92 L 65,88 L 57,62 L 25,62 L 16,88 L 24,92 L 4,92 L 11,88 Z M 27,56 L 55,56 L 41,14 Z" />
+  </g>
+
+  
+  <g id="letter-D" transform="translate(504, 36)">
+    <path class="logo-outline" d="M 4,0 L 38,0 C 64,0 78,18 78,46 C 78,74 64,92 38,92 L 4,92 L 12,88 L 12,4 Z M 20,6 L 20,86 L 37,86 C 57,86 69,70 69,46 C 69,22 57,6 37,6 Z" />
+    <path class="logo-fill" d="M 4,0 L 38,0 C 64,0 78,18 78,46 C 78,74 64,92 38,92 L 4,92 L 12,88 L 12,4 Z M 20,6 L 20,86 L 37,86 C 57,86 69,70 69,46 C 69,22 57,6 37,6 Z" />
+  </g>
+
+  
+  <g id="letter-A3" transform="translate(596, 36)">
+    <path class="logo-outline" d="M 42,0 L 47,0 L 76,88 L 83,92 L 58,92 L 65,88 L 57,62 L 25,62 L 16,88 L 24,92 L 4,92 L 11,88 Z M 27,56 L 55,56 L 41,14 Z" />
+    <path class="logo-fill" d="M 42,0 L 47,0 L 76,88 L 83,92 L 58,92 L 65,88 L 57,62 L 25,62 L 16,88 L 24,92 L 4,92 L 11,88 Z M 27,56 L 55,56 L 41,14 Z" />
+  </g>
+</svg>

@@ -9,6 +9,7 @@ const CART_KEY = "maikada_cart";
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [ready, setReady] = useState(false);
+  const [cartPopupOpen, setCartPopupOpen] = useState(false);
 
   useEffect(() => {
     setCart(readStorage(CART_KEY, []));
@@ -18,6 +19,9 @@ export function CartProvider({ children }) {
   useEffect(() => {
     if (ready) writeStorage(CART_KEY, cart);
   }, [cart, ready]);
+
+  const openCartPopup = () => setCartPopupOpen(true);
+  const closeCartPopup = () => setCartPopupOpen(false);
 
   const addToCart = (product, { size = "", color = "", qty = 1 } = {}) => {
     setCart((prev) => {
@@ -56,6 +60,9 @@ export function CartProvider({ children }) {
         },
       ];
     });
+
+    // প্রতিবার add → COD cart popup (পুরো cart সহ)
+    setCartPopupOpen(true);
   };
 
   const updateQty = (id, size, color, qty) => {
@@ -94,6 +101,9 @@ export function CartProvider({ children }) {
         clearCart,
         totalItems,
         totalPrice,
+        cartPopupOpen,
+        openCartPopup,
+        closeCartPopup,
       }}
     >
       {children}
