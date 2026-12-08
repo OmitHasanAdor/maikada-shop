@@ -158,20 +158,20 @@ const Navbar = () => {
   };
 
   const iconBtn = (active) =>
-    `rounded-xl p-2.5 transition ${
+    `rounded-xl p-2 transition sm:p-2.5 ${
       active
         ? "bg-[#F0E6E4] text-[#5C0A0A]"
         : "text-[#6B5E58] hover:bg-[#F0E6E4] hover:text-[#5C0A0A]"
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E8DFD8]/90 bg-[#F7F3EE]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full overflow-hidden border-b border-[#E8DFD8]/90 bg-[#F7F3EE]/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1 px-3 sm:gap-2 sm:px-6 lg:px-8">
       
-       {/* Logo — wide SVG wordmark (Size Increased for Mobile) */}
+       {/* Logo — Mobile size adjusted to prevent overflow */}
 <Link
   href="/"
-  className="relative block h-8 w-[10rem] shrink-0 sm:h-9 sm:w-[11rem] md:h-10 md:w-[12rem]"
+  className="relative block h-6 w-[95px] shrink-0 sm:h-8 sm:w-[130px] md:h-9 md:w-[150px]"
   aria-label="Maikada Home"
 >
   <Image
@@ -180,7 +180,7 @@ const Navbar = () => {
     fill
     priority
     className="object-contain object-left"
-    sizes="(max-width: 640px) 160px, (max-width: 768px) 176px, 192px"
+    sizes="(max-width: 640px) 100px, (max-width: 768px) 130px, 150px"
   />
 </Link>
         {/* Desktop nav */}
@@ -216,8 +216,8 @@ const Navbar = () => {
 
         {/* Actions */}
         <div className="flex items-center gap-0.5 sm:gap-1">
-          {/* EN / BN */}
-          <div className="mr-0.5 flex items-center rounded-lg border border-[#E8DFD8] bg-white/80 p-0.5 text-[11px] font-semibold">
+          {/* EN / BN - Hidden on very small screens, shown on sm */}
+          <div className="mr-0.5 hidden sm:flex items-center rounded-lg border border-[#E8DFD8] bg-white/80 p-0.5 text-[11px] font-semibold">
             <button
               type="button"
               onClick={() => setLang("en")}
@@ -249,9 +249,9 @@ const Navbar = () => {
             aria-label="Search"
           >
             {searchOpen ? (
-              <FiX className="h-5 w-5" />
+              <FiX className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
             ) : (
-              <FiSearch className="h-5 w-5" />
+              <FiSearch className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
             )}
           </button>
 
@@ -261,10 +261,10 @@ const Navbar = () => {
             aria-label="Wishlist"
           >
             <FiHeart
-              className={`h-5 w-5 ${wishActive ? "fill-current" : ""}`}
+              className={`h-[18px] w-[18px] sm:h-5 sm:w-5 ${wishActive ? "fill-current" : ""}`}
             />
             {mounted && totalWish > 0 ? (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C0A0A] px-1 text-[10px] font-bold text-white">
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C0A0A] px-1 text-[9px] font-bold text-white sm:right-1 sm:top-1 sm:text-[10px]">
                 {totalWish}
               </span>
             ) : null}
@@ -275,9 +275,9 @@ const Navbar = () => {
             className={`relative ${iconBtn(cartActive)}`}
             aria-label="Cart"
           >
-            <FiShoppingBag className="h-5 w-5" />
+            <FiShoppingBag className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
             {mounted && totalItems > 0 ? (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C0A0A] px-1 text-[10px] font-bold text-white">
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C0A0A] px-1 text-[9px] font-bold text-white sm:right-1 sm:top-1 sm:text-[10px]">
                 {totalItems}
               </span>
             ) : null}
@@ -370,7 +370,7 @@ const Navbar = () => {
             className={`${iconBtn(open)} lg:hidden`}
             aria-label="Menu"
           >
-            {open ? <FiX className="h-5 w-5" /> : <FiMenu className="h-5 w-5" />}
+            {open ? <FiX className="h-[18px] w-[18px] sm:h-5 sm:w-5" /> : <FiMenu className="h-[18px] w-[18px] sm:h-5 sm:w-5" />}
           </button>
         </div>
       </div>
@@ -420,6 +420,33 @@ const Navbar = () => {
             className="overflow-hidden border-t border-[#E8DFD8] bg-[#F7F3EE] lg:hidden"
           >
             <nav className="flex flex-col gap-1 px-4 py-3">
+              
+              {/* Language toggle for mobile inside menu since it's hidden in header */}
+              <div className="mb-2 flex w-fit items-center rounded-lg border border-[#E8DFD8] bg-white p-1 text-xs font-semibold sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => setLang("en")}
+                  className={`rounded-md px-3 py-1.5 transition ${
+                    lang === "en"
+                      ? "bg-[#5C0A0A] text-[#FAF7F2]"
+                      : "text-[#6B5E58]"
+                  }`}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang("bn")}
+                  className={`rounded-md px-3 py-1.5 transition ${
+                    lang === "bn"
+                      ? "bg-[#5C0A0A] text-[#FAF7F2]"
+                      : "text-[#6B5E58]"
+                  }`}
+                >
+                  বাংলা
+                </button>
+              </div>
+
               {navLinks.map((link) => {
                 const active = isActive(link.href);
                 return (
