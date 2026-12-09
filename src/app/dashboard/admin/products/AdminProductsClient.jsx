@@ -98,8 +98,8 @@ export default function AdminProductsClient() {
           </h1>
           <p className="mt-1 text-sm text-[#6B5E58]">
             {isBn
-              ? "মাল্টিকালার · Cloudinary · লিস্ট ও ডিলিট"
-              : "Multi-color · Cloudinary · list & delete"}
+              ? "মাল্টিকালার · Cloudinary · এড / এডিট / ডিলিট"
+              : "Multi-color · Cloudinary · add / edit / delete"}
           </p>
         </div>
         <Link
@@ -177,16 +177,19 @@ export default function AdminProductsClient() {
                 const img = getListImage(p);
                 const price = getListPrice(p);
                 const stock = getListStock(p);
-                const colorCount = Array.isArray(p.colors) ? p.colors.length : 0;
+                const colorCount = Array.isArray(p.colors)
+                  ? p.colors.length
+                  : 0;
                 const displayName =
                   (isBn ? p.name?.bn : p.name?.en) ||
                   p.name?.en ||
                   p.name?.bn ||
                   "—";
+                const id = p._id;
 
                 return (
                   <tr
-                    key={p._id}
+                    key={id}
                     className="border-b border-[#E8DFD8] last:border-0"
                   >
                     <td className="px-4 py-3">
@@ -244,7 +247,9 @@ export default function AdminProductsClient() {
                             />
                           ))}
                           {colorCount > 4 ? (
-                            <span className="text-[10px]">+{colorCount - 4}</span>
+                            <span className="text-[10px]">
+                              +{colorCount - 4}
+                            </span>
                           ) : null}
                         </span>
                       ) : (
@@ -256,6 +261,7 @@ export default function AdminProductsClient() {
                         p.isFeatured && (isBn ? "ফিচার্ড" : "Featured"),
                         p.isNewArrival && (isBn ? "নতুন" : "New"),
                         p.isBestSeller && (isBn ? "বেস্ট" : "Best"),
+                        p.isActive === false && (isBn ? "ইনঅ্যাক্টিভ" : "Off"),
                       ]
                         .filter(Boolean)
                         .join(" · ") || "—"}
@@ -269,9 +275,15 @@ export default function AdminProductsClient() {
                         >
                           {isBn ? "দেখুন" : "View"}
                         </Link>
+                        <Link
+                          href={`/dashboard/admin/products/${id}/edit`}
+                          className="text-xs font-medium text-[#5C0A0A] hover:underline"
+                        >
+                          {isBn ? "সম্পাদনা" : "Edit"}
+                        </Link>
                         <button
                           type="button"
-                          onClick={() => handleDelete(p._id)}
+                          onClick={() => handleDelete(id)}
                           className="text-xs font-medium text-[#7A1212] hover:underline"
                         >
                           {isBn ? "মুছুন" : "Delete"}

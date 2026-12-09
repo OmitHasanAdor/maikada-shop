@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -28,9 +27,7 @@ export default function CartClient() {
     return (
       <div className="flex min-h-[50vh] items-center justify-center bg-[#F7F3EE]">
         <p className="text-sm text-[#C9B896]">
-          {lang === "bn"
-            ? "কার্ট লোড হচ্ছে..."
-            : "Loading cart..."}
+          {lang === "bn" ? "কার্ট লোড হচ্ছে..." : "Loading cart..."}
         </p>
       </div>
     );
@@ -42,9 +39,7 @@ export default function CartClient() {
         <FiShoppingBag className="mb-4 h-12 w-12 text-[#C9B896]" />
 
         <h1 className="text-xl font-bold text-[#1C1412]">
-          {lang === "bn"
-            ? "কার্ট খালি"
-            : "Your cart is empty"}
+          {lang === "bn" ? "কার্ট খালি" : "Your cart is empty"}
         </h1>
 
         <p className="mt-2 text-sm text-[#6B5E58]">
@@ -57,9 +52,7 @@ export default function CartClient() {
           href="/products"
           className="mt-6 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-6 py-3 text-sm font-semibold text-[#FAF7F2] shadow-md"
         >
-          {lang === "bn"
-            ? "কেনাকাটা করুন"
-            : "Continue Shopping"}
+          {lang === "bn" ? "কেনাকাটা করুন" : "Continue Shopping"}
         </Link>
       </div>
     );
@@ -68,7 +61,6 @@ export default function CartClient() {
   return (
     <div className="min-h-screen bg-[#F7F3EE]">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-
         <h1 className="text-2xl font-bold text-[#1C1412]">
           {lang === "bn" ? "শপিং কার্ট" : "Shopping Cart"}{" "}
           <span className="text-base font-normal text-[#6B5E58]">
@@ -77,8 +69,7 @@ export default function CartClient() {
         </h1>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_280px]">
-
-          {/* Cart Items */}
+          {/* Cart items */}
           <div className="space-y-3">
             {cart.map((item) => (
               <div
@@ -101,9 +92,7 @@ export default function CartClient() {
                 <div className="min-w-0 flex-1">
                   <Link
                     href={
-                      item.slug
-                        ? `/products/${item.slug}`
-                        : "/products"
+                      item.slug ? `/products/${item.slug}` : "/products"
                     }
                     className="text-sm font-semibold text-[#1C1412] hover:text-[#5C0A0A]"
                   >
@@ -148,10 +137,8 @@ export default function CartClient() {
                     ৳{Number(item.price || 0).toLocaleString()}
                   </p>
 
-                  {/* Quantity and Remove */}
                   <div className="mt-2 flex items-center justify-between">
                     <div className="flex items-center rounded-lg border border-[#E8DFD8]">
-
                       <button
                         type="button"
                         className="p-2 text-[#5C0A0A]"
@@ -191,7 +178,6 @@ export default function CartClient() {
                       >
                         <FiPlus className="h-3.5 w-3.5" />
                       </button>
-
                     </div>
 
                     <button
@@ -216,53 +202,42 @@ export default function CartClient() {
             ))}
           </div>
 
-          {/* Order Summary */}
+          {/* Order summary */}
           <div className="h-fit rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold text-[#1C1412]">
-              {lang === "bn"
-                ? "অর্ডার সামারি"
-                : "Order Summary"}
+              {lang === "bn" ? "অর্ডার সামারি" : "Order Summary"}
             </h2>
 
             <div className="mt-4 flex justify-between text-sm text-[#6B5E58]">
-              <span>
-                {lang === "bn" ? "সাবটোটাল" : "Subtotal"}
-              </span>
-
-              <span>
-                ৳{Number(totalPrice || 0).toLocaleString()}
-              </span>
+              <span>{lang === "bn" ? "সাবটোটাল" : "Subtotal"}</span>
+              <span>৳{Number(totalPrice || 0).toLocaleString()}</span>
             </div>
 
             <div className="mt-2 flex justify-between text-sm text-[#6B5E58]">
-              <span>
-                {lang === "bn" ? "ডেলিভারি" : "Delivery"}
-              </span>
-
+              <span>{lang === "bn" ? "ডেলিভারি" : "Delivery"}</span>
               <span className="font-medium text-[#5C0A0A]">
-                {lang === "bn"
-                  ? "ক্যাশ অন ডেলিভারি"
-                  : "Cash on Delivery"}
+                {lang === "bn" ? "চেকআউটে নির্ধারণ" : "At checkout"}
               </span>
             </div>
 
+            <p className="mt-2 text-[11px] leading-relaxed text-[#6B5E58]">
+              {lang === "bn"
+                ? "ঢাকায় ৳80 · ঢাকার বাইরে ৳150 — চেকআউটে এলাকা বেছে নিন।"
+                : "Dhaka ৳80 · Outside ৳150 — choose area at checkout."}
+            </p>
+
             <div className="mt-4 flex justify-between border-t border-[#E8DFD8] pt-4 text-base font-bold text-[#1C1412]">
               <span>
-                {lang === "bn" ? "মোট" : "Total"}
+                {lang === "bn" ? "মোট (পণ্য)" : "Subtotal"}
               </span>
-
-              <span>
-                ৳{Number(totalPrice || 0).toLocaleString()}
-              </span>
+              <span>৳{Number(totalPrice || 0).toLocaleString()}</span>
             </div>
 
             <Link
               href="/checkout"
               className="mt-5 block rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] py-3 text-center text-sm font-semibold text-[#FAF7F2] shadow-md"
             >
-              {lang === "bn"
-                ? "চেকআউটে যান"
-                : "Proceed to Checkout"}
+              {lang === "bn" ? "চেকআউটে যান" : "Proceed to Checkout"}
             </Link>
 
             <Link
@@ -274,7 +249,6 @@ export default function CartClient() {
                 : "Continue Shopping"}
             </Link>
           </div>
-
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ import Providers from "@/components/Providers";
 import WelcomePopup from "@/components/WelcomePopup";
 import FloatingContact from "@/components/FloatingContact";
 import CartCODPopup from "@/components/CartCODPopup";
+import Analytics from "@/components/Analytics";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -91,6 +92,9 @@ export default function RootLayout({ children }) {
           <Footer />
           <WelcomePopup />
           <FloatingContact />
+          <Suspense fallback={null}>
+            <Analytics />
+          </Suspense>
           <CartCODPopup />
         </Providers>
       </body>

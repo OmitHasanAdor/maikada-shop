@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +9,11 @@ import toast from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { placeOrder } from "@/lib/api";
+import { getDeliveryFee } from "@/lib/delivery";
+import {
+  trackInitiateCheckout,
+  trackPurchase,
+} from "@/lib/analytics";
 
 export default function CheckoutClient() {
   const router = useRouter();
@@ -22,24 +26,35 @@ export default function CheckoutClient() {
     address: "",
     note: "",
   });
-
+  const [zone, setZone] = useState("inside"); // inside | outside
   const [loading, setLoading] = useState(false);
 
+  const deliveryFee = getDeliveryFee(zone);
+  const subtotal = Number(totalPrice) || 0;
+  const grandTotal = subtotal + deliveryFee;
+
+  useEffect(() => {
+    if (!ready || !cart.length) return;
+    try {
+      trackInitiateCheckout({
+        value: subtotal,
+        items: cart,
+        numItems: totalItems,
+      });
+    } catch {
+      /* analytics optional */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
   const onChange = (e) => {
-    setForm((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (
-      !form.name.trim() ||
-      !form.phone.trim() ||
-      !form.address.trim()
-    ) {
+    if (!form.name.trim() || !form.phone.trim() || !form.address.trim()) {
       toast.error(
         lang === "bn"
           ? "নাম, ফোন ও ঠিকানা আবশ্যক"
@@ -49,15 +64,27 @@ export default function CheckoutClient() {
     }
 
     if (!cart.length) {
-      toast.error(
-        lang === "bn" ? "কার্ট খালি" : "Cart is empty"
-      );
+      toast.error(lang === "bn" ? "কার্ট খালি" : "Cart is empty");
       return;
     }
 
     setLoading(true);
 
     try {
+      const items = cart.map((item) => ({
+        productId: item.id,
+        slug: item.slug,
+        name: item.name,
+        price: item.price,
+        qty: item.qty,
+        size: item.size || "",
+        color: item.color || "",
+        chest: item.chest || "",
+        withHijab: Boolean(item.withHijab),
+        hijabLabel: item.withHijab ? "with-hijab" : "without-hijab",
+        image: item.image || "",
+      }));
+
       const payload = {
         customer: {
           name: form.name.trim(),
@@ -65,42 +92,36 @@ export default function CheckoutClient() {
           address: form.address.trim(),
           note: form.note.trim() || "",
         },
-
-        items: cart.map((item) => ({
-          productId: item.id,
-          slug: item.slug,
-          name: item.name,
-          price: item.price,
-          qty: item.qty,
-          size: item.size || "",
-          color: item.color || "",
-          chest: item.chest || "",
-          withHijab: Boolean(item.withHijab),
-          hijabLabel: item.withHijab
-            ? "with-hijab"
-            : "without-hijab",
-          image: item.image || "",
-        })),
-
+        items,
         totalItems,
-        totalPrice,
+        subtotal,
+        deliveryZone: zone,
+        deliveryFee,
+        totalPrice: grandTotal,
         paymentMethod: "COD",
       };
 
       const result = await placeOrder(payload);
 
+      try {
+        trackPurchase({
+          orderId: result.orderId,
+          value: grandTotal,
+          items,
+        });
+      } catch {
+        /* ignore */
+      }
+
       clearCart();
+      toast.success(lang === "bn" ? "অর্ডার সম্পন্ন!" : "Order placed!");
 
-      toast.success(
-        lang === "bn"
-          ? "অর্ডার সম্পন্ন!"
-          : "Order placed!"
-      );
-
+      const oid = result.orderId || "";
+      // order-success না থাকলে track-order ব্যবহার করো
       router.push(
-        `/order-success?orderId=${encodeURIComponent(
-          result.orderId || ""
-        )}`
+        oid
+          ? `/order-success?orderId=${encodeURIComponent(oid)}`
+          : "/order-success"
       );
     } catch (err) {
       toast.error(err.message || "Failed");
@@ -112,9 +133,7 @@ export default function CheckoutClient() {
   if (!ready) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center bg-[#F7F3EE]">
-        <p className="text-sm text-[#C9B896]">
-          Loading...
-        </p>
+        <p className="text-sm text-[#C9B896]">Loading...</p>
       </div>
     );
   }
@@ -123,11 +142,9 @@ export default function CheckoutClient() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center bg-[#F7F3EE] px-4">
         <FiShoppingBag className="mb-4 h-12 w-12 text-[#C9B896]" />
-
         <h1 className="text-xl font-bold text-[#1C1412]">
           {lang === "bn" ? "কার্ট খালি" : "Cart is empty"}
         </h1>
-
         <Link
           href="/products"
           className="mt-6 text-sm font-semibold text-[#5C0A0A] underline"
@@ -144,7 +161,6 @@ export default function CheckoutClient() {
   return (
     <div className="min-h-screen bg-[#F7F3EE]">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-
         <Link
           href="/cart"
           className="mb-4 inline-flex items-center gap-1 text-sm text-[#5C0A0A] hover:underline"
@@ -154,23 +170,15 @@ export default function CheckoutClient() {
         </Link>
 
         <h1 className="text-2xl font-bold text-[#1C1412]">
-          {lang === "bn"
-            ? "চেকআউট (COD)"
-            : "Checkout (COD)"}
+          {lang === "bn" ? "চেকআউট (COD)" : "Checkout (COD)"}
         </h1>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-2">
-
-          {/* Checkout Form */}
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-4"
-          >
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
                 {lang === "bn" ? "নাম *" : "Full name *"}
               </label>
-
               <input
                 name="name"
                 required
@@ -184,7 +192,6 @@ export default function CheckoutClient() {
               <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
                 {lang === "bn" ? "ফোন *" : "Phone *"}
               </label>
-
               <input
                 name="phone"
                 type="tel"
@@ -200,7 +207,6 @@ export default function CheckoutClient() {
               <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
                 {lang === "bn" ? "ঠিকানা *" : "Address *"}
               </label>
-
               <textarea
                 name="address"
                 required
@@ -211,13 +217,41 @@ export default function CheckoutClient() {
               />
             </div>
 
+            {/* Delivery zone */}
+            <div>
+              <p className="mb-2 text-xs font-semibold text-[#6B5E58]">
+                {lang === "bn" ? "ডেলিভারি এলাকা *" : "Delivery area *"}
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setZone("inside")}
+                  className={`flex-1 rounded-xl border px-3 py-2.5 text-left text-sm transition ${zone === "inside"
+                      ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
+                      : "border-[#E8DFD8] bg-white text-[#1C1412]"
+                    }`}
+                >
+                  {lang === "bn" ? "ঢাকার ভিতর" : "Inside Dhaka"}
+                  <span className="mt-0.5 block text-xs opacity-90">৳80</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZone("outside")}
+                  className={`flex-1 rounded-xl border px-3 py-2.5 text-left text-sm transition ${zone === "outside"
+                      ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
+                      : "border-[#E8DFD8] bg-white text-[#1C1412]"
+                    }`}
+                >
+                  {lang === "bn" ? "ঢাকার বাইরে" : "Outside Dhaka"}
+                  <span className="mt-0.5 block text-xs opacity-90">৳150</span>
+                </button>
+              </div>
+            </div>
+
             <div>
               <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
-                {lang === "bn"
-                  ? "নোট (ঐচ্ছিক)"
-                  : "Note (optional)"}
+                {lang === "bn" ? "নোট (ঐচ্ছিক)" : "Note (optional)"}
               </label>
-
               <textarea
                 name="note"
                 rows={2}
@@ -237,17 +271,15 @@ export default function CheckoutClient() {
                   ? "অর্ডার হচ্ছে..."
                   : "Placing order..."
                 : lang === "bn"
-                  ? "COD অর্ডার কনফার্ম"
-                  : "Confirm COD Order"}
+                  ? `COD অর্ডার কনফার্ম · ৳${grandTotal.toLocaleString()}`
+                  : `Confirm COD · ৳${grandTotal.toLocaleString()}`}
             </button>
           </form>
 
-          {/* Order Summary */}
+          {/* Summary */}
           <div className="h-fit rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold text-[#1C1412]">
-              {lang === "bn"
-                ? "আপনার অর্ডার"
-                : "Your order"}
+              {lang === "bn" ? "আপনার অর্ডার" : "Your order"}
             </h2>
 
             <ul className="mt-4 space-y-3">
@@ -268,12 +300,10 @@ export default function CheckoutClient() {
                       />
                     ) : null}
                   </div>
-
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-1 text-xs font-medium text-[#1C1412]">
                       {item.name}
                     </p>
-
                     <p className="text-[11px] text-[#6B5E58]">
                       {[
                         item.color,
@@ -284,14 +314,12 @@ export default function CheckoutClient() {
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-
                     {(item.showHijab || item.withHijab) && (
                       <p
-                        className={`text-[11px] font-semibold ${
-                          item.withHijab
+                        className={`text-[11px] font-semibold ${item.withHijab
                             ? "text-[#5C0A0A]"
                             : "text-[#6B5E58]"
-                        }`}
+                          }`}
                       >
                         {item.withHijab
                           ? lang === "bn"
@@ -302,12 +330,8 @@ export default function CheckoutClient() {
                             : "Without hijab"}
                       </p>
                     )}
-
                     <p className="text-xs font-semibold text-[#1C1412]">
-                      ৳
-                      {Number(
-                        item.price * item.qty
-                      ).toLocaleString()}
+                      ৳{Number(item.price * item.qty).toLocaleString()}
                     </p>
                   </div>
                 </li>
@@ -317,36 +341,37 @@ export default function CheckoutClient() {
             <div className="mt-4 space-y-2 border-t border-[#E8DFD8] pt-4 text-sm">
               <div className="flex justify-between text-[#6B5E58]">
                 <span>
-                  {lang === "bn" ? "আইটেম" : "Items"} ({totalItems})
+                  {lang === "bn" ? "সাবটোটাল" : "Subtotal"} ({totalItems})
                 </span>
-
-                <span>
-                  ৳{Number(totalPrice).toLocaleString()}
-                </span>
+                <span>৳{subtotal.toLocaleString()}</span>
               </div>
-
               <div className="flex justify-between text-[#6B5E58]">
                 <span>
-                  {lang === "bn" ? "পেমেন্ট" : "Payment"}
+                  {lang === "bn" ? "ডেলিভারি" : "Delivery"}{" "}
+                  <span className="text-[11px]">
+                    (
+                    {zone === "inside"
+                      ? lang === "bn"
+                        ? "ঢাকা"
+                        : "Dhaka"
+                      : lang === "bn"
+                        ? "ঢাকার বাইরে"
+                        : "Outside"}
+                    )
+                  </span>
                 </span>
-
-                <span className="font-medium text-[#5C0A0A]">
-                  COD
-                </span>
+                <span>৳{deliveryFee}</span>
               </div>
-
+              <div className="flex justify-between text-[#6B5E58]">
+                <span>{lang === "bn" ? "পেমেন্ট" : "Payment"}</span>
+                <span className="font-medium text-[#5C0A0A]">COD</span>
+              </div>
               <div className="flex justify-between text-base font-bold text-[#1C1412]">
-                <span>
-                  {lang === "bn" ? "মোট" : "Total"}
-                </span>
-
-                <span>
-                  ৳{Number(totalPrice).toLocaleString()}
-                </span>
+                <span>{lang === "bn" ? "মোট" : "Total"}</span>
+                <span>৳{grandTotal.toLocaleString()}</span>
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </div>
