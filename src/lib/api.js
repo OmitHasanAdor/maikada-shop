@@ -1,4 +1,4 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const BASE = process.env.NEXT_PUBLIC_API_URL || "https://server.maikada.shop";
 
 export async function getProducts(params = {}) {
   const q = new URLSearchParams(params).toString();

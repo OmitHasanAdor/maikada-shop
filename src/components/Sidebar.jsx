@@ -39,6 +39,10 @@ const menuItems = {
       href: "/dashboard/admin/customers",
       icon: FiUsers,
     },
+    { name: { en: "Marketing", bn: "মার্কেটিং" },
+    href: "/dashboard/admin/marketing", 
+    icon: FiBarChart2
+   },
   ],
   buyer: [
     {
