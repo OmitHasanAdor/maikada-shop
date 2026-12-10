@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import toast from "react-hot-toast";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   FiHome,
   FiPackage,
@@ -15,6 +15,8 @@ import {
   FiHeart,
   FiUser,
   FiBarChart2,
+  FiX,
+  FiMapPin,
 } from "react-icons/fi";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -40,10 +42,11 @@ const menuItems = {
       href: "/dashboard/admin/customers",
       icon: FiUsers,
     },
-    { name: { en: "Marketing", bn: "মার্কেটিং" },
-    href: "/dashboard/admin/marketing", 
-    icon: FiBarChart2
-   },
+    {
+      name: { en: "Marketing", bn: "মার্কেটিং" },
+      href: "/dashboard/admin/marketing",
+      icon: FiBarChart2,
+    },
   ],
   buyer: [
     {
@@ -64,7 +67,7 @@ const menuItems = {
     {
       name: { en: "Track Order", bn: "অর্ডার ট্র্যাক" },
       href: "/track-order",
-      icon: FiPackage,
+      icon: FiMapPin,
     },
     {
       name: { en: "Profile", bn: "প্রোফাইল" },
@@ -74,7 +77,13 @@ const menuItems = {
   ],
 };
 
-const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
+const Sidebar = ({
+  role = "buyer",
+  userName = "User",
+  userEmail = "",
+  open = false,
+  onClose = () => {},
+}) => {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, t } = useLanguage();
@@ -88,6 +97,7 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
             toast.success(
               lang === "bn" ? "সফলভাবে লগ আউট" : "Logged out successfully"
             );
+            onClose();
             router.push("/signin");
           },
         },
@@ -98,12 +108,11 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
     }
   };
 
-  return (
-    <aside className="flex min-h-screen w-full flex-col border-r border-[#E8DFD8] bg-white md:w-64">
-      {/* Logo */}
-      <div className="flex items-center gap-3 border-b border-[#E8DFD8] px-6 py-5">
-        <Link href="/" className="flex items-center gap-3">
-          <span className="relative h-10 w-10 overflow-hidden rounded-xl shadow-md shadow-[#5C0A0A]/20">
+  const Nav = (
+    <>
+      <div className="flex items-center justify-between gap-2 border-b border-[#E8DFD8] px-4 py-4 sm:px-6">
+        <Link href="/" onClick={onClose} className="flex min-w-0 items-center gap-3">
+          <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl shadow-md shadow-[#5C0A0A]/20">
             <Image
               src="/logo.png"
               alt="Maikada"
@@ -112,7 +121,7 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
               sizes="40px"
             />
           </span>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-bold text-[#1C1412]">Maikada</h2>
             <p className="text-xs capitalize text-[#5C0A0A]">
               {role === "admin"
@@ -125,9 +134,16 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
             </p>
           </div>
         </Link>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg p-2 text-[#6B5E58] hover:bg-[#F0E6E4] md:hidden"
+          aria-label="Close menu"
+        >
+          <FiX className="h-5 w-5" />
+        </button>
       </div>
 
-      {/* User */}
       <div className="border-b border-[#E8DFD8] px-5 py-4">
         <p className="truncate text-sm font-semibold text-[#1C1412]">
           {userName}
@@ -135,18 +151,18 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
         <p className="mt-0.5 truncate text-xs text-[#6B5E58]">{userEmail}</p>
       </div>
 
-      {/* Nav */}
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {items.map((item) => {
           const isActive =
             item.href === `/dashboard/${role}`
               ? pathname === item.href
-              : pathname === item.href || pathname.startsWith(item.href + "/");
+              : pathname === item.href ||
+                pathname.startsWith(item.href + "/");
           const Icon = item.icon;
           const label = t(item.name);
 
           return (
-            <Link key={item.href} href={item.href}>
+            <Link key={item.href} href={item.href} onClick={onClose}>
               <motion.div
                 whileHover={{ x: 4 }}
                 whileTap={{ scale: 0.98 }}
@@ -156,7 +172,7 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
                     : "text-[#6B5E58] hover:bg-[#F0E6E4]"
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-5 w-5 shrink-0" />
                 <span>{label}</span>
               </motion.div>
             </Link>
@@ -164,7 +180,6 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
         })}
       </nav>
 
-      {/* Logout */}
       <div className="border-t border-[#E8DFD8] px-3 py-4">
         <button
           type="button"
@@ -175,7 +190,42 @@ const Sidebar = ({ role = "buyer", userName = "User", userEmail = "" }) => {
           <span>{lang === "bn" ? "লগ আউট" : "Logout"}</span>
         </button>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop */}
+      <aside className="hidden min-h-screen w-64 shrink-0 flex-col border-r border-[#E8DFD8] bg-white md:flex">
+        {Nav}
+      </aside>
+
+      {/* Mobile drawer */}
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.button
+              type="button"
+              aria-label="Close"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-40 bg-black/40 md:hidden"
+              onClick={onClose}
+            />
+            <motion.aside
+              initial={{ x: -300 }}
+              animate={{ x: 0 }}
+              exit={{ x: -300 }}
+              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              className="fixed inset-y-0 left-0 z-50 flex w-[min(288px,88vw)] flex-col bg-white shadow-xl md:hidden"
+            >
+              {Nav}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 };
 
