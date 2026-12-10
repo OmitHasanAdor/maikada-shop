@@ -5,69 +5,81 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import { FiX } from "react-icons/fi";
 
+const STORAGE_KEY = "maikada_welcome_day";
+
+/** local YYYY-MM-DD */
+function todayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export default function WelcomePopup() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setOpen(true), 500);
-    return () => clearTimeout(t);
+    try {
+      const seen = localStorage.getItem(STORAGE_KEY);
+      if (seen === todayKey()) return; // already shown today
+      setOpen(true);
+    } catch {
+      setOpen(true); // private mode → still show once this session
+    }
   }, []);
 
-  const close = () => setOpen(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => e.key === "Escape" && close();
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [open]);
+  const close = () => {
+    setOpen(false);
+    try {
+      localStorage.setItem(STORAGE_KEY, todayKey());
+    } catch {
+      /* ignore */
+    }
+  };
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
           <button
             type="button"
+            className="absolute inset-0 bg-black/50"
             aria-label="Close"
-            className="absolute inset-0 bg-black/60"
             onClick={close}
           />
 
           <motion.div
             role="dialog"
             aria-modal="true"
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.25 }}
-            className="relative z-10 w-full max-w-3xl"
+            initial={{ scale: 0.92, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.95, opacity: 0 }}
+            className="relative z-10 w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
             <button
               type="button"
               onClick={close}
-              className="absolute -right-1 -top-1 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#1C1412] shadow-lg sm:-right-3 sm:-top-3"
+              className="absolute right-2 top-2 z-20 rounded-full bg-black/40 p-2 text-white backdrop-blur-sm"
               aria-label="Close"
             >
               <FiX className="h-5 w-5" />
             </button>
 
-            <div className="relative aspect-[16/7] w-full overflow-hidden rounded-xl shadow-2xl sm:rounded-2xl">
+            {/* তোমার ইমেজ পাথ */}
+            <div className="relative aspect-[4/5] w-full bg-[#F7F3EE]">
               <Image
-                src="/winter-sale-popup.png"
-                alt="Winter Sale — Save up to 15% off"
+                src="/welcome-popup.png"
+                alt="Maikada"
                 fill
-                priority
                 className="object-cover"
-                sizes="(max-width: 768px) 100vw, 768px"
+                sizes="400px"
+                priority
               />
             </div>
           </motion.div>
