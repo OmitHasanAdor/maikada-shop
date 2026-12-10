@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   FiExternalLink,
   FiCheckCircle,
-  FiAlertCircle,
   FiFacebook,
   FiBarChart2,
   FiServer,
@@ -41,13 +40,14 @@ export default function MarketingClient() {
   const { lang } = useLanguage();
   const isBn = lang === "bn";
 
+  const [range, setRange] = useState(7); // 7 | 30
   const [status, setStatus] = useState(null);
   const [metaInsights, setMetaInsights] = useState(null);
   const [ga4, setGa4] = useState(null);
   const [loadingMeta, setLoadingMeta] = useState(false);
   const [loadingGa4, setLoadingGa4] = useState(false);
 
-  const loadStatus = () =>
+  const loadStatus = useCallback(() => {
     fetch(`${BASE}/admin/marketing-status`)
       .then((r) => r.json())
       .then(setStatus)
@@ -58,34 +58,36 @@ export default function MarketingClient() {
           ga4Configured: false,
         })
       );
+  }, []);
 
-  const loadMeta = () => {
+  const loadMeta = useCallback(() => {
     setLoadingMeta(true);
-    fetch(`${BASE}/admin/marketing/meta-insights`)
+    fetch(`${BASE}/admin/marketing/meta-insights?range=${range}`)
       .then((r) => r.json())
       .then(setMetaInsights)
       .catch((e) =>
         setMetaInsights({ configured: false, error: e.message, data: [] })
       )
       .finally(() => setLoadingMeta(false));
-  };
+  }, [range]);
 
-  const loadGa4 = () => {
+  const loadGa4 = useCallback(() => {
     setLoadingGa4(true);
-    fetch(`${BASE}/admin/marketing/ga4-overview`)
+    fetch(`${BASE}/admin/marketing/ga4-overview?range=${range}`)
       .then((r) => r.json())
       .then(setGa4)
-      .catch((e) =>
-        setGa4({ configured: false, error: e.message })
-      )
+      .catch((e) => setGa4({ configured: false, error: e.message }))
       .finally(() => setLoadingGa4(false));
-  };
+  }, [range]);
 
   useEffect(() => {
     loadStatus();
+  }, [loadStatus]);
+
+  useEffect(() => {
     loadMeta();
     loadGa4();
-  }, []);
+  }, [loadMeta, loadGa4]);
 
   const pixelOk = Boolean(PIXEL_ID);
   const ga4EnvOk = Boolean(GA4_ID);
@@ -95,7 +97,7 @@ export default function MarketingClient() {
 
   return (
     <div className="p-6 sm:p-8">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#5C0A0A]">
             {isBn ? "মার্কেটিং ও অ্যানালিটিক্স" : "Marketing & Analytics"}
@@ -104,21 +106,50 @@ export default function MarketingClient() {
             Meta Pixel · CAPI · Ads · GA4
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            loadStatus();
-            loadMeta();
-            loadGa4();
-          }}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFD8] bg-white px-3 py-2 text-sm text-[#5C0A0A]"
-        >
-          <FiRefreshCw className="h-4 w-4" />
-          {isBn ? "রিফ্রেশ" : "Refresh"}
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Range toggle */}
+          <div className="flex rounded-xl border border-[#E8DFD8] bg-white p-0.5 text-sm">
+            <button
+              type="button"
+              onClick={() => setRange(7)}
+              className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                range === 7
+                  ? "bg-[#5C0A0A] text-[#FAF7F2]"
+                  : "text-[#6B5E58] hover:bg-[#F0E6E4]"
+              }`}
+            >
+              {isBn ? "৭ দিন" : "7 days"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRange(30)}
+              className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                range === 30
+                  ? "bg-[#5C0A0A] text-[#FAF7F2]"
+                  : "text-[#6B5E58] hover:bg-[#F0E6E4]"
+              }`}
+            >
+              {isBn ? "৩০ দিন" : "30 days"}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              loadStatus();
+              loadMeta();
+              loadGa4();
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFD8] bg-white px-3 py-2 text-sm text-[#5C0A0A]"
+          >
+            <FiRefreshCw className="h-4 w-4" />
+            {isBn ? "রিফ্রেশ" : "Refresh"}
+          </button>
+        </div>
       </div>
 
-      {/* Status cards */}
+      {/* Status */}
       <div className="grid gap-4 md:grid-cols-3">
         <StatusCard
           icon={<FiFacebook className="h-5 w-5" />}
@@ -130,7 +161,7 @@ export default function MarketingClient() {
               ? `https://business.facebook.com/events_manager2/list/pixel/${PIXEL_ID}`
               : "https://business.facebook.com/events_manager2"
           }
-          linkText={isBn ? "Events Manager" : "Events Manager"}
+          linkText="Events Manager"
         />
         <StatusCard
           icon={<FiServer className="h-5 w-5" />}
@@ -156,11 +187,11 @@ export default function MarketingClient() {
         />
       </div>
 
-      {/* GA4 overview */}
+      {/* GA4 */}
       <section className="mt-8 rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#1C1412]">
-            GA4 · {isBn ? "শেষ ৭ দিন" : "Last 7 days"}
+            GA4 · {isBn ? `শেষ ${range} দিন` : `Last ${range} days`}
           </h2>
           {loadingGa4 && (
             <span className="text-xs text-[#C9B896]">Loading...</span>
@@ -170,8 +201,8 @@ export default function MarketingClient() {
         {!ga4ApiOk && ga4?.configured === false ? (
           <EmptyConfig
             isBn={isBn}
-            textEn="Add GA4_PROPERTY_ID + GOOGLE_CLIENT_EMAIL + GOOGLE_PRIVATE_KEY on the server, and grant the service account Viewer access on the GA4 property."
-            textBn="সার্ভারে GA4_PROPERTY_ID + GOOGLE_CLIENT_EMAIL + GOOGLE_PRIVATE_KEY দিন; service account-কে GA4 property-তে Viewer দিন।"
+            textEn="Add GA4_PROPERTY_ID + GOOGLE_CLIENT_EMAIL + GOOGLE_PRIVATE_KEY on the server."
+            textBn="সার্ভারে GA4_PROPERTY_ID + service account দিন।"
           />
         ) : ga4?.error ? (
           <p className="text-sm text-red-600">{ga4.error}</p>
@@ -205,9 +236,10 @@ export default function MarketingClient() {
 
       {/* Meta campaigns */}
       <section className="mt-8 rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#1C1412]">
-            Meta Ads · {isBn ? "ক্যাম্পেইন (৭ দিন)" : "Campaigns (7 days)"}
+            Meta Ads ·{" "}
+            {isBn ? `ক্যাম্পেইন (${range} দিন)` : `Campaigns (${range} days)`}
           </h2>
           {loadingMeta && (
             <span className="text-xs text-[#C9B896]">Loading...</span>
@@ -217,7 +249,7 @@ export default function MarketingClient() {
         {!adsOk && metaInsights?.configured === false ? (
           <EmptyConfig
             isBn={isBn}
-            textEn="Add META_AD_ACCOUNT_ID (act_...) and a token with ads_read (META_ADS_READ_TOKEN or CAPI token if permitted)."
+            textEn="Add META_AD_ACCOUNT_ID (act_...) and ads_read token."
             textBn="META_AD_ACCOUNT_ID (act_...) এবং ads_read টোকেন দিন।"
           />
         ) : metaInsights?.error ? (
@@ -251,9 +283,7 @@ export default function MarketingClient() {
                       {Number(row.clicks || 0).toLocaleString()}
                     </td>
                     <td className="py-2.5 pr-3">
-                      {row.ctr
-                        ? `${Number(row.ctr).toFixed(2)}%`
-                        : "—"}
+                      {row.ctr ? `${Number(row.ctr).toFixed(2)}%` : "—"}
                     </td>
                     <td className="py-2.5">
                       {row.cpc ? Number(row.cpc).toFixed(2) : "—"}
@@ -266,13 +296,12 @@ export default function MarketingClient() {
         ) : (
           <p className="text-sm text-[#6B5E58]">
             {isBn
-              ? "কোনো ক্যাম্পেইন ডেটা নেই (বা এখনো কনফিগ হয়নি)।"
-              : "No campaign data (or not configured yet)."}
+              ? "কোনো ক্যাম্পেইন ডেটা নেই।"
+              : "No campaign data."}
           </p>
         )}
       </section>
 
-      {/* Event lists */}
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <EventList title="Meta events" items={META_EVENTS} />
         <EventList title="GA4 events" items={GA4_EVENTS} />
@@ -296,9 +325,7 @@ function StatusCard({ icon, title, ok, label, link, linkText }) {
         </div>
         <span
           className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-            ok
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-amber-50 text-amber-800"
+            ok ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
           }`}
         >
           {ok ? "On" : "Off"}
