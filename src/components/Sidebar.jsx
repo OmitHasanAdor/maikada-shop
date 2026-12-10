@@ -14,6 +14,7 @@ import {
   FiLogOut,
   FiHeart,
   FiUser,
+  FiBarChart2,
 } from "react-icons/fi";
 import { useLanguage } from "@/context/LanguageContext";
 
