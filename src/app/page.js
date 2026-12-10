@@ -17,6 +17,8 @@ import {
   getProducts,
 } from "@/lib/api";
 
+export const dynamic = "force-dynamic";
+
 async function FeaturedSection() {
   const products = await getFeatured().catch(() => []);
   return <FeaturedProducts products={products} />;
@@ -64,16 +66,6 @@ export default function HomePage() {
     <>
       <Banner />
 
-      {/* <Suspense
-        fallback={
-          <SectionShell>
-            <ProductGridSkeleton count={5} />
-          </SectionShell>
-        }
-      >
-        <CategorySection />
-      </Suspense> */}
-
       <Suspense
         fallback={
           <SectionShell>
@@ -84,35 +76,15 @@ export default function HomePage() {
         <FeaturedSection />
       </Suspense>
 
-      {/* <Suspense
-        fallback={
-          <SectionShell dark>
-            <ProductGridSkeleton count={4} />
-          </SectionShell>
-        }
-      >
-        <TrendingSection />
-      </Suspense> */}
-
-     <Suspense
-  fallback={
-    <SectionShell>
-      <ProductGridSkeleton count={8} />
-    </SectionShell>
-  }
->
-  <OurProductsSection />
-</Suspense>
-
-      {/* <Suspense
+      <Suspense
         fallback={
           <SectionShell>
-            <ProductGridSkeleton count={4} />
+            <ProductGridSkeleton count={8} />
           </SectionShell>
         }
       >
-        <BestSection />
-      </Suspense> */}
+        <OurProductsSection />
+      </Suspense>
 
       <WhatIsMaikada />
       <WhyMaikada />

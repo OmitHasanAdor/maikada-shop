@@ -3,7 +3,7 @@ const BASE = process.env.NEXT_PUBLIC_API_URL || "https://server.maikada.shop";
 export async function getProducts(params = {}) {
   const q = new URLSearchParams(params).toString();
   const res = await fetch(`${BASE}/products${q ? `?${q}` : ""}`, {
-    next: { revalidate: 60 },
+    cache: "no-store",
   });
   if (!res.ok) throw new Error("Failed to fetch products");
   return res.json();
@@ -11,7 +11,7 @@ export async function getProducts(params = {}) {
 
 export async function getProduct(idOrSlug) {
   const res = await fetch(`${BASE}/products/${idOrSlug}`, {
-    next: { revalidate: 60 },
+    cache: "no-store",
   });
   if (!res.ok) return null;
   return res.json();
@@ -19,7 +19,7 @@ export async function getProduct(idOrSlug) {
 
 export async function getCategories() {
   const res = await fetch(`${BASE}/categories`, {
-    next: { revalidate: 120 },
+    cache: "no-store",
   });
   if (!res.ok) throw new Error("Failed to fetch categories");
   return res.json();
@@ -27,7 +27,7 @@ export async function getCategories() {
 
 export async function getFeatured() {
   const res = await fetch(`${BASE}/products/featured`, {
-    next: { revalidate: 60 },
+    cache: "no-store",
   });
   if (!res.ok) return [];
   return res.json();
@@ -35,7 +35,7 @@ export async function getFeatured() {
 
 export async function getNewArrivals() {
   const res = await fetch(`${BASE}/products/new-arrivals`, {
-    next: { revalidate: 60 },
+    cache: "no-store",
   });
   if (!res.ok) return [];
   return res.json();
@@ -43,7 +43,7 @@ export async function getNewArrivals() {
 
 export async function getBestSellers() {
   const res = await fetch(`${BASE}/products/best-sellers`, {
-    next: { revalidate: 60 },
+    cache: "no-store",
   });
   if (!res.ok) return [];
   return res.json();
