@@ -20,8 +20,7 @@ export default function WelcomePopup() {
 
   useEffect(() => {
     try {
-      const seen = localStorage.getItem(STORAGE_KEY);
-      if (seen === todayKey()) return;
+      if (localStorage.getItem(STORAGE_KEY) === todayKey()) return;
       setOpen(true);
     } catch {
       setOpen(true);
@@ -59,27 +58,27 @@ export default function WelcomePopup() {
             initial={{ scale: 0.92, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="relative z-10 w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="relative z-10 w-full max-w-[340px] overflow-hidden rounded-2xl bg-transparent shadow-2xl sm:max-w-[380px]"
           >
             <button
               type="button"
               onClick={close}
-              className="absolute right-2 top-2 z-20 rounded-full bg-black/40 p-2 text-white backdrop-blur-sm"
+              className="absolute right-2 top-2 z-20 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm"
               aria-label="Close"
             >
               <FiX className="h-5 w-5" />
             </button>
 
-            <div className="relative aspect-4/5 w-full bg-[#F7F3EE]">
-              <Image
-                src="/winter-sale-popup.png"
-                alt="Maikada Winter Sale"
-                fill
-                className="object-cover"
-                sizes="400px"
-                priority
-              />
-            </div>
+            {/* No crop — full poster */}
+            <Image
+              src="/winter-sale-popup.png"
+              alt="Maikada Winter Sale"
+              width={760}
+              height={960}
+              className="h-auto w-full rounded-2xl"
+              sizes="380px"
+              priority
+            />
           </motion.div>
         </motion.div>
       )}
