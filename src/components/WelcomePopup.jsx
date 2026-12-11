@@ -7,7 +7,6 @@ import { FiX } from "react-icons/fi";
 
 const STORAGE_KEY = "maikada_welcome_day";
 
-/** local YYYY-MM-DD */
 function todayKey() {
   const d = new Date();
   const y = d.getFullYear();
@@ -22,10 +21,10 @@ export default function WelcomePopup() {
   useEffect(() => {
     try {
       const seen = localStorage.getItem(STORAGE_KEY);
-      if (seen === todayKey()) return; // already shown today
+      if (seen === todayKey()) return;
       setOpen(true);
     } catch {
-      setOpen(true); // private mode → still show once this session
+      setOpen(true);
     }
   }, []);
 
@@ -71,11 +70,10 @@ export default function WelcomePopup() {
               <FiX className="h-5 w-5" />
             </button>
 
-            {/* তোমার ইমেজ পাথ */}
-            <div className="relative aspect-[4/5] w-full bg-[#F7F3EE]">
+            <div className="relative aspect-4/5 w-full bg-[#F7F3EE]">
               <Image
-                src="/welcome-popup.png"
-                alt="Maikada"
+                src="/winter-sale-popup.png"
+                alt="Maikada Winter Sale"
                 fill
                 className="object-cover"
                 sizes="400px"
