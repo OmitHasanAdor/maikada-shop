@@ -137,7 +137,6 @@ export async function deleteProduct(id) {
   return res.json();
 }
 
-/** Effective selling price (pricing{} + legacy) */
 export function getPrice(product) {
   if (!product) return 0;
   const p = product.pricing || product;
@@ -164,7 +163,6 @@ export function hasDiscount(product) {
   return price > 0 && regular > price;
 }
 
-/** Primary image: colors[0] front → legacy images[0] */
 export function getPrimaryImage(product) {
   if (!product) return "";
 
