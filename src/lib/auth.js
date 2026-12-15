@@ -7,6 +7,12 @@ const client = new MongoClient(process.env.MONGO_DB_URI);
 const db = client.db("maikada-db");
 
 export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: [
+    "https://www.maikada.shop",
+    "https://maikada.shop",
+    "http://localhost:3000",
+  ],
   database: mongodbAdapter(db, {
     client,
   }),

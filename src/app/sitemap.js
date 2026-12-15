@@ -1,18 +1,16 @@
-const BASE = "https://maikada.shop";
+const BASE = "https://www.maikada.shop";
 const API = process.env.NEXT_PUBLIC_API_URL || "https://server.maikada.shop";
 
 export default async function sitemap() {
-  const staticRoutes = [
-    "",
-    "/products",
-    "/contact",
-    "/track-order",
-  ].map((path) => ({
-    url: `${BASE}${path}`,
-    lastModified: new Date(),
-    changeFrequency: path === "" || path === "/products" ? "daily" : "weekly",
-    priority: path === "" ? 1 : 0.8,
-  }));
+  const staticRoutes = ["", "/products", "/contact", "/track-order"].map(
+    (path) => ({
+      url: `${BASE}${path}`,
+      lastModified: new Date(),
+      changeFrequency:
+        path === "" || path === "/products" ? "daily" : "weekly",
+      priority: path === "" ? 1 : 0.8,
+    })
+  );
 
   let productRoutes = [];
   try {

@@ -16,6 +16,7 @@ export default function robots() {
         ],
       },
     ],
-    sitemap: "https://maikada.shop/sitemap.xml",
+    sitemap: "https://www.maikada.shop/sitemap.xml",
+    host: "https://www.maikada.shop",
   };
 }

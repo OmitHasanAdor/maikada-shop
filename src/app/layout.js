@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  metadataBase: new URL("https://maikada.shop"),
+  metadataBase: new URL("https://www.maikada.shop"),
   title: {
     default: "Maikada | Modest Fashion",
     template: "%s | Maikada",
@@ -49,7 +49,7 @@ export const metadata = {
     description: "Modesty meets elegance — premium modest wear for women.",
     type: "website",
     locale: "en_US",
-    url: "https://maikada.shop",
+    url: "https://www.maikada.shop",
     siteName: "Maikada",
     images: [
       {
