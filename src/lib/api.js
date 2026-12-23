@@ -195,3 +195,14 @@ export function getTotalStock(product) {
   }
   return Number(product.stock) || 0;
 }
+
+export async function validatePromo(code, subtotal) {
+  const res = await fetch(`${BASE}/promo/validate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, subtotal }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Invalid code");
+  return data;
+}

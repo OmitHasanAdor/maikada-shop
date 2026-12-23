@@ -74,6 +74,16 @@ const menuItems = {
       href: "/dashboard/buyer/profile",
       icon: FiUser,
     },
+    {
+      name: { en: "Reviews", bn: "রিভিউ" },
+      href: "/dashboard/admin/reviews",
+      icon: FiStar
+    },
+    {
+      name: { en: "Promos", bn: "প্রোমো" },
+      href: "/dashboard/admin/promos",
+      icon: FiTag
+    },
   ],
 };
 
@@ -82,7 +92,7 @@ const Sidebar = ({
   userName = "User",
   userEmail = "",
   open = false,
-  onClose = () => {},
+  onClose = () => { },
 }) => {
   const pathname = usePathname();
   const router = useRouter();
@@ -157,7 +167,7 @@ const Sidebar = ({
             item.href === `/dashboard/${role}`
               ? pathname === item.href
               : pathname === item.href ||
-                pathname.startsWith(item.href + "/");
+              pathname.startsWith(item.href + "/");
           const Icon = item.icon;
           const label = t(item.name);
 
@@ -166,11 +176,10 @@ const Sidebar = ({
               <motion.div
                 whileHover={{ x: 4 }}
                 whileTap={{ scale: 0.98 }}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
-                  isActive
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${isActive
                     ? "bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] text-[#FAF7F2] shadow-md shadow-[#5C0A0A]/20"
                     : "text-[#6B5E58] hover:bg-[#F0E6E4]"
-                }`}
+                  }`}
               >
                 <Icon className="h-5 w-5 shrink-0" />
                 <span>{label}</span>
