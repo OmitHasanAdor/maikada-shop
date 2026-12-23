@@ -20,6 +20,7 @@ const DashboardLayout = ({ children, role, userName, userEmail }) => {
       />
 
       <div className="min-w-0 flex-1">
+        {/* Mobile top bar — drawer (Reviews, Promos, Logout, etc.) */}
         <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-[#E8DFD8] bg-[#FFFCFA]/95 px-4 py-3 backdrop-blur md:hidden">
           <button
             type="button"
@@ -39,6 +40,7 @@ const DashboardLayout = ({ children, role, userName, userEmail }) => {
                 : "Account"}
           </span>
         </div>
+
         {children}
       </div>
     </div>

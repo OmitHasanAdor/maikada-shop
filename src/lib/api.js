@@ -208,6 +208,7 @@ export async function validatePromo(code, subtotal) {
 }
 
 export async function getReviews(productSlug) {
+  if (!productSlug) return [];
   const q = new URLSearchParams({ productSlug }).toString();
   const res = await fetch(`${BASE}/reviews?${q}`, { cache: "no-store" });
   if (!res.ok) return [];
