@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import ProductReviews from "@/components/ProductReviews";
 import { motion, AnimatePresence } from "motion/react";
 import toast from "react-hot-toast";
 import {
@@ -587,8 +588,8 @@ export default function ProductDetailsClient({ product }) {
             </Link>
           </div>
         </div>
+<ProductReviews productSlug={product.slug} />
       </div>
-
       {/* Size guide modal */}
       <AnimatePresence>
         {guideOpen && product.sizeGuide && (
