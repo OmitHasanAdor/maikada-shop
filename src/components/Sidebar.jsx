@@ -17,6 +17,8 @@ import {
   FiBarChart2,
   FiX,
   FiMapPin,
+  FiTag,
+  FiStar,
 } from "react-icons/fi";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -47,6 +49,16 @@ const menuItems = {
       href: "/dashboard/admin/marketing",
       icon: FiBarChart2,
     },
+        {
+      name: { en: "Reviews", bn: "রিভিউ" },
+      href: "/dashboard/admin/reviews",
+      icon: FiStar
+    },
+    {
+      name: { en: "Promos", bn: "প্রোমো" },
+      href: "/dashboard/admin/promos",
+      icon: FiTag
+    },
   ],
   buyer: [
     {
@@ -74,16 +86,7 @@ const menuItems = {
       href: "/dashboard/buyer/profile",
       icon: FiUser,
     },
-    {
-      name: { en: "Reviews", bn: "রিভিউ" },
-      href: "/dashboard/admin/reviews",
-      icon: FiStar
-    },
-    {
-      name: { en: "Promos", bn: "প্রোমো" },
-      href: "/dashboard/admin/promos",
-      icon: FiTag
-    },
+
   ],
 };
 

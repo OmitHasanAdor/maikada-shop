@@ -206,3 +206,76 @@ export async function validatePromo(code, subtotal) {
   if (!res.ok) throw new Error(data.message || "Invalid code");
   return data;
 }
+
+export async function getReviews(productSlug) {
+  const q = new URLSearchParams({ productSlug }).toString();
+  const res = await fetch(`${BASE}/reviews?${q}`, { cache: "no-store" });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function getAdminReviews() {
+  const res = await fetch(`${BASE}/admin/reviews`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed reviews");
+  return res.json();
+}
+
+export async function createReview(body) {
+  const res = await fetch(`${BASE}/admin/reviews`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed");
+  return data;
+}
+
+export async function updateReview(id, body) {
+  const res = await fetch(`${BASE}/admin/reviews/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error("Update failed");
+  return res.json();
+}
+
+export async function deleteReview(id) {
+  const res = await fetch(`${BASE}/admin/reviews/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("Delete failed");
+  return res.json();
+}
+
+export async function getAdminPromos() {
+  const res = await fetch(`${BASE}/admin/promos`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed promos");
+  return res.json();
+}
+
+export async function createPromo(body) {
+  const res = await fetch(`${BASE}/admin/promos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Failed");
+  return data;
+}
+
+export async function updatePromo(id, body) {
+  const res = await fetch(`${BASE}/admin/promos/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error("Update failed");
+  return res.json();
+}
+
+export async function deletePromo(id) {
+  const res = await fetch(`${BASE}/admin/promos/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("Delete failed");
+  return res.json();
+}
