@@ -1,52 +1,90 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL || "https://server.maikada.shop";
+const BASE =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  "https://server.maikada.shop";
+
+async function apiFetch(path, options = {}, retries = 2) {
+  const url = path.startsWith("http") ? path : `${BASE}${path}`;
+  let lastError;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...options,
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          ...(options.headers || {}),
+        },
+      });
+      if (!res.ok) {
+        lastError = new Error(`HTTP ${res.status}`);
+        if (res.status >= 500 && attempt < retries) {
+          await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+          continue;
+        }
+        throw lastError;
+      }
+      return res;
+    } catch (e) {
+      lastError = e;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+        continue;
+      }
+    }
+  }
+  throw lastError;
+}
 
 export async function getProducts(params = {}) {
   const q = new URLSearchParams(params).toString();
-  const res = await fetch(`${BASE}/products${q ? `?${q}` : ""}`, {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error("Failed to fetch products");
+  const res = await apiFetch(`/products${q ? `?${q}` : ""}`);
   return res.json();
 }
 
 export async function getProduct(idOrSlug) {
-  const res = await fetch(`${BASE}/products/${idOrSlug}`, {
-    cache: "no-store",
-  });
-  if (!res.ok) return null;
-  return res.json();
-}
-
-export async function getCategories() {
-  const res = await fetch(`${BASE}/categories`, {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error("Failed to fetch categories");
-  return res.json();
+  try {
+    const res = await apiFetch(`/products/${idOrSlug}`);
+    return res.json();
+  } catch {
+    return null; // transient fail → page can retry client-side
+  }
 }
 
 export async function getFeatured() {
-  const res = await fetch(`${BASE}/products/featured`, {
-    cache: "no-store",
-  });
-  if (!res.ok) return [];
-  return res.json();
+  try {
+    const res = await apiFetch("/products/featured");
+    return res.json();
+  } catch {
+    return [];
+  }
 }
 
 export async function getNewArrivals() {
-  const res = await fetch(`${BASE}/products/new-arrivals`, {
-    cache: "no-store",
-  });
-  if (!res.ok) return [];
-  return res.json();
+  try {
+    const res = await apiFetch("/products/new-arrivals");
+    return res.json();
+  } catch {
+    return [];
+  }
 }
 
 export async function getBestSellers() {
-  const res = await fetch(`${BASE}/products/best-sellers`, {
-    cache: "no-store",
-  });
-  if (!res.ok) return [];
-  return res.json();
+  try {
+    const res = await apiFetch("/products/best-sellers");
+    return res.json();
+  } catch {
+    return [];
+  }
+}
+
+export async function getCategories() {
+  try {
+    const res = await apiFetch("/categories");
+    return res.json();
+  } catch {
+    return [];
+  }
 }
 
 export async function placeOrder(payload) {

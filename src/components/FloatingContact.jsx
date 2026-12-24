@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -13,7 +14,6 @@ const items = [
     href: "https://wa.me/message/SEOQM2FP4BPQF1",
     external: true,
     icon: FaWhatsapp,
-    className: "bg-[#5C0A0A] text-[#FAF7F2] hover:bg-[#7A1212]",
   },
   {
     id: "messenger",
@@ -21,7 +21,6 @@ const items = [
     href: "https://m.me/maikada",
     external: true,
     icon: FaFacebookMessenger,
-    className: "bg-[#5C0A0A] text-[#FAF7F2] hover:bg-[#7A1212]",
   },
   {
     id: "contact",
@@ -29,7 +28,6 @@ const items = [
     href: "/contact",
     external: false,
     icon: FiPhone,
-    className: "bg-[#5C0A0A] text-[#FAF7F2] hover:bg-[#7A1212]",
   },
 ];
 
@@ -37,26 +35,28 @@ export default function FloatingContact() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="fixed bottom-5 right-4 z-[90] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-4 z-[90] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
       <AnimatePresence>
         {open &&
           items.map((item, i) => {
             const Icon = item.icon;
+
             const content = (
               <motion.span
                 initial={{ opacity: 0, y: 12, scale: 0.85 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.9 }}
-                transition={{ delay: i * 0.05, duration: 0.2 }}
+                transition={{
+                  delay: i * 0.05,
+                  duration: 0.2,
+                }}
                 className="group flex items-center gap-2"
               >
-                {/* tooltip label */}
                 <span className="pointer-events-none hidden rounded-lg bg-[#1C1412] px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-md transition group-hover:opacity-100 sm:inline">
                   {item.label}
                 </span>
-                <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-full shadow-lg shadow-[#5C0A0A]/25 transition ${item.className}`}
-                >
+
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#5C0A0A] text-[#FAF7F2] shadow-lg shadow-[#5C0A0A]/25 transition hover:bg-[#7A1212]">
                   <Icon className="h-5 w-5" />
                 </span>
               </motion.span>
@@ -70,6 +70,7 @@ export default function FloatingContact() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={item.label}
+                  onClick={() => setOpen(false)}
                 >
                   {content}
                 </a>
@@ -89,7 +90,7 @@ export default function FloatingContact() {
           })}
       </AnimatePresence>
 
-      {/* Main toggle */}
+      {/* Main Toggle Button */}
       <motion.button
         type="button"
         whileTap={{ scale: 0.95 }}

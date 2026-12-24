@@ -1,15 +1,24 @@
 import Banner from "@/components/Banner";
 import WhatIsMaikada from "@/components/WhatIsMaikada";
 import WhyMaikada from "@/components/WhyMaikada";
-import FeaturedBlock from "@/components/FeaturedBlock";
-import OurProductsBlock from "@/components/OurProductsBlock";
+import ProductsSectionClient from "@/components/ProductsSectionClient";
+import { getFeatured, getProducts } from "@/lib/api";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [featured, products] = await Promise.all([
+    getFeatured().catch(() => []),
+    getProducts().catch(() => []),
+  ]);
+
   return (
     <>
       <Banner />
-      <FeaturedBlock />
-      <OurProductsBlock />
+      <ProductsSectionClient
+        initialFeatured={featured}
+        initialProducts={products}
+      />
       <WhatIsMaikada />
       <WhyMaikada />
     </>
