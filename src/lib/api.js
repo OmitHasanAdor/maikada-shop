@@ -318,3 +318,15 @@ export async function deletePromo(id) {
   if (!res.ok) throw new Error("Delete failed");
   return res.json();
 }
+
+export async function deleteOrder(orderId) {
+  const res = await fetch(`${BASE}/orders/${orderId}`, {
+    method: "DELETE",
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to delete order");
+  }
+  return res.json();
+}

@@ -6,6 +6,7 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { getProducts, deleteProduct } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
 const CATEGORIES = [
   { key: "burkha", labelEn: "Burkha", labelBn: "বোরকা" },
@@ -50,6 +51,8 @@ export default function AdminProductsClient() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deleteId, setDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const catLabel = (key) => {
     const found = CATEGORIES.find((c) => c.key === key);
@@ -74,18 +77,19 @@ export default function AdminProductsClient() {
     load();
   }, []);
 
-  const handleDelete = async (id) => {
-    const confirmMsg = isBn
-      ? "এই পণ্যটি মুছে ফেলবেন?"
-      : "Delete this product?";
-    if (!confirm(confirmMsg)) return;
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    setDeleting(true);
     try {
-      await deleteProduct(id);
-      setProducts((prev) => prev.filter((p) => p._id !== id));
+      await deleteProduct(deleteId);
+      setProducts((prev) => prev.filter((p) => p._id !== deleteId));
       toast.success(isBn ? "পণ্য মুছে ফেলা হয়েছে" : "Product deleted");
+      setDeleteId(null);
     } catch (err) {
       setError(err.message);
       toast.error(err.message || (isBn ? "মুছতে ব্যর্থ" : "Delete failed"));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -283,7 +287,7 @@ export default function AdminProductsClient() {
                         </Link>
                         <button
                           type="button"
-                          onClick={() => handleDelete(id)}
+                          onClick={() => setDeleteId(id)}
                           className="text-xs font-medium text-[#7A1212] hover:underline"
                         >
                           {isBn ? "মুছুন" : "Delete"}
@@ -297,6 +301,21 @@ export default function AdminProductsClient() {
           </table>
         </div>
       )}
+
+      <ConfirmModal
+        open={!!deleteId}
+        title={isBn ? "পণ্য মুছবেন?" : "Delete product?"}
+        message={
+          isBn
+            ? "এটি বাতিল করা যাবে না। পণ্যটি স্থায়ীভাবে মুছে যাবে।"
+            : "This cannot be undone. The product will be permanently deleted."
+        }
+        confirmLabel={isBn ? "হ্যাঁ, মুছুন" : "Yes, delete"}
+        cancelLabel={isBn ? "না" : "Cancel"}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => !deleting && setDeleteId(null)}
+      />
     </div>
   );
 }

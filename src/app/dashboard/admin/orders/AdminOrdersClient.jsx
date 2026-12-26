@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { getOrders, updateOrderStatus } from "@/lib/api";
+import { getOrders, updateOrderStatus, deleteOrder } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
 const STATUSES = [
   { key: "pending", labelEn: "Pending", labelBn: "অপেক্ষমাণ" },
@@ -29,6 +30,8 @@ export default function AdminOrdersClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState("");
+  const [deleteOrderId, setDeleteOrderId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const statusLabel = (key) => {
     const s = STATUSES.find((x) => x.key === key);
@@ -78,6 +81,21 @@ export default function AdminOrdersClient() {
     }
   };
 
+  const confirmDeleteOrder = async () => {
+    if (!deleteOrderId) return;
+    setDeleting(true);
+    try {
+      await deleteOrder(deleteOrderId);
+      setOrders((prev) => prev.filter((o) => o.orderId !== deleteOrderId));
+      toast.success(isBn ? "অর্ডার মুছে ফেলা হয়েছে" : "Order deleted");
+      setDeleteOrderId(null);
+    } catch (e) {
+      toast.error(e.message || (isBn ? "মুছতে ব্যর্থ" : "Delete failed"));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="p-6 sm:p-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -116,7 +134,7 @@ export default function AdminOrdersClient() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[#C9B896]/40 bg-white shadow-sm">
-          <table className="w-full min-w-180 text-left text-sm">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
               <tr className="border-b border-[#E8DFD8] bg-[#FBF8F1]/80 text-xs uppercase tracking-wider text-[#6B5E58]">
                 <th className="px-4 py-3 font-medium">
@@ -136,6 +154,9 @@ export default function AdminOrdersClient() {
                 </th>
                 <th className="px-4 py-3 font-medium">
                   {isBn ? "তারিখ" : "Date"}
+                </th>
+                <th className="px-4 py-3 font-medium">
+                  {isBn ? "অ্যাকশন" : "Actions"}
                 </th>
               </tr>
             </thead>
@@ -198,12 +219,36 @@ export default function AdminOrdersClient() {
                         )
                       : "—"}
                   </td>
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => setDeleteOrderId(order.orderId)}
+                      className="text-xs font-medium text-[#7A1212] hover:underline"
+                    >
+                      {isBn ? "মুছুন" : "Delete"}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      <ConfirmModal
+        open={!!deleteOrderId}
+        title={isBn ? "অর্ডার মুছবেন?" : "Delete order?"}
+        message={
+          isBn
+            ? `${deleteOrderId || ""} স্থায়ীভাবে মুছে যাবে।`
+            : `${deleteOrderId || ""} will be permanently deleted.`
+        }
+        confirmLabel={isBn ? "হ্যাঁ, মুছুন" : "Yes, delete"}
+        cancelLabel={isBn ? "না" : "Cancel"}
+        loading={deleting}
+        onConfirm={confirmDeleteOrder}
+        onCancel={() => !deleting && setDeleteOrderId(null)}
+      />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { useLanguage } from "@/context/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
 const empty = {
   productId: "",
@@ -36,6 +37,8 @@ export default function ReviewsAdminClient() {
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -149,14 +152,18 @@ export default function ReviewsAdminClient() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const onDelete = async (id) => {
-    if (!confirm(isBn ? "মুছবেন?" : "Delete this review?")) return;
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    setDeleting(true);
     try {
-      await deleteReview(id);
+      await deleteReview(deleteId);
       toast.success(isBn ? "মুছে ফেলা হয়েছে" : "Deleted");
+      setDeleteId(null);
       await load();
     } catch (e) {
       toast.error(e.message || "Failed");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -183,7 +190,6 @@ export default function ReviewsAdminClient() {
           : "Upload chat screenshots and show on product pages"}
       </p>
 
-      {/* Form */}
       <form
         onSubmit={onSubmit}
         className="mt-6 max-w-2xl space-y-4 rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm"
@@ -341,7 +347,6 @@ export default function ReviewsAdminClient() {
         </div>
       </form>
 
-      {/* List */}
       <div className="mt-8 overflow-x-auto rounded-2xl border border-[#E8DFD8] bg-white shadow-sm">
         {loading ? (
           <p className="p-6 text-sm text-[#C9B896]">Loading...</p>
@@ -409,7 +414,7 @@ export default function ReviewsAdminClient() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => onDelete(r._id)}
+                        onClick={() => setDeleteId(r._id)}
                         className="text-xs font-medium text-red-600 hover:underline"
                       >
                         Delete
@@ -422,6 +427,21 @@ export default function ReviewsAdminClient() {
           </table>
         )}
       </div>
+
+      <ConfirmModal
+        open={!!deleteId}
+        title={isBn ? "রিভিউ মুছবেন?" : "Delete review?"}
+        message={
+          isBn
+            ? "এটি বাতিল করা যাবে না।"
+            : "This cannot be undone."
+        }
+        confirmLabel={isBn ? "মুছুন" : "Delete"}
+        cancelLabel={isBn ? "বাতিল" : "Cancel"}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => !deleting && setDeleteId(null)}
+      />
     </div>
   );
 }

@@ -46,7 +46,6 @@ function productToForm(p) {
       if (found) return typeof found === "string" ? found : found.url || "";
       return "";
     };
-    // fallback order if no angle
     const list = imgs.map((im) => (typeof im === "string" ? im : im.url));
     return {
       nameEn: c.name?.en || "",
@@ -207,7 +206,6 @@ export default function EditProductClient({ productId }) {
     let cancelled = false;
     (async () => {
       try {
-        // get by id — backend must support GET /products/:idOrSlug
         const data = await getProduct(productId);
         if (!data) throw new Error("Product not found");
         if (!cancelled) setForm(productToForm(data));
@@ -320,7 +318,6 @@ export default function EditProductClient({ productId }) {
         <p className="mt-1 font-mono text-xs text-[#6B5E58]">{productId}</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-          {/* Basic */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">Basic info</h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -402,7 +399,6 @@ export default function EditProductClient({ productId }) {
             </div>
           </section>
 
-          {/* Pricing */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">Pricing</h2>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -446,7 +442,6 @@ export default function EditProductClient({ productId }) {
             </label>
           </section>
 
-          {/* Fabric & sizes */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">
               Fabric & sizes
@@ -532,7 +527,6 @@ export default function EditProductClient({ productId }) {
             </div>
           </section>
 
-          {/* Colors */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#1C1412]">
@@ -668,7 +662,6 @@ export default function EditProductClient({ productId }) {
             </div>
           </section>
 
-          {/* Flags */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-3 text-sm font-bold text-[#1C1412]">Flags</h2>
             <div className="flex flex-wrap gap-4 text-sm">

@@ -35,7 +35,7 @@ function slugify(text) {
 export default function AddProductClient() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(null); // "0-front" etc.
+  const [uploading, setUploading] = useState(null);
 
   const [form, setForm] = useState({
     nameEn: "",
@@ -58,7 +58,6 @@ export default function AddProductClient() {
       { label: "XL", length: "58" },
       { label: "XXL", length: "60" },
     ],
-    bodySizes: ["22", "23", "24", "25", "26"],
     bodySizesText: "22, 23, 24, 25, 26",
     isFeatured: false,
     isNewArrival: true,
@@ -138,7 +137,6 @@ export default function AddProductClient() {
         hijabAddonPrice,
         currency: "BDT",
       },
-      // flat fallback for old code paths
       regularPrice,
       discountPrice,
       hijabAddonPrice,
@@ -274,7 +272,6 @@ export default function AddProductClient() {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-          {/* Basic */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">Basic info</h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -363,7 +360,6 @@ export default function AddProductClient() {
             </div>
           </section>
 
-          {/* Pricing */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">Pricing</h2>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -407,7 +403,6 @@ export default function AddProductClient() {
             </label>
           </section>
 
-          {/* Fabric & sizes */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">
               Fabric & sizes
@@ -496,7 +491,6 @@ export default function AddProductClient() {
             </div>
           </section>
 
-          {/* Colors */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#1C1412]">
@@ -617,11 +611,7 @@ export default function AddProductClient() {
                             className="hidden"
                             disabled={!!uploading}
                             onChange={(e) =>
-                              handleUpload(
-                                index,
-                                angle,
-                                e.target.files?.[0]
-                              )
+                              handleUpload(index, angle, e.target.files?.[0])
                             }
                           />
                         </label>
@@ -633,7 +623,6 @@ export default function AddProductClient() {
             </div>
           </section>
 
-          {/* Flags */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-3 text-sm font-bold text-[#1C1412]">Flags</h2>
             <div className="flex flex-wrap gap-4 text-sm">

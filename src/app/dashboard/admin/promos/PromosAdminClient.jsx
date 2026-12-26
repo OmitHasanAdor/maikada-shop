@@ -9,6 +9,7 @@ import {
   deletePromo,
 } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
 const empty = {
   code: "",
@@ -30,6 +31,8 @@ export default function PromosAdminClient() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -102,14 +105,18 @@ export default function PromosAdminClient() {
     });
   };
 
-  const onDelete = async (id) => {
-    if (!confirm(isBn ? "মুছবেন?" : "Delete promo?")) return;
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    setDeleting(true);
     try {
-      await deletePromo(id);
+      await deletePromo(deleteId);
       toast.success(isBn ? "মুছে ফেলা হয়েছে" : "Deleted");
+      setDeleteId(null);
       await load();
     } catch (e) {
       toast.error(e.message || "Failed");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -191,7 +198,9 @@ export default function PromosAdminClient() {
               }
             >
               <option value="fixed">{isBn ? "ফিক্সড ৳" : "Fixed ৳"}</option>
-              <option value="percent">{isBn ? "পার্সেন্ট %" : "Percent %"}</option>
+              <option value="percent">
+                {isBn ? "পার্সেন্ট %" : "Percent %"}
+              </option>
             </select>
           </div>
           <div>
@@ -228,7 +237,9 @@ export default function PromosAdminClient() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs text-[#6B5E58]">
-              {isBn ? "ম্যাক্স ডিসকাউন্ট ৳ (শুধু %)" : "Max discount ৳ (% only)"}
+              {isBn
+                ? "ম্যাক্স ডিসকাউন্ট ৳ (শুধু %)"
+                : "Max discount ৳ (% only)"}
             </label>
             <input
               type="number"
@@ -338,7 +349,7 @@ export default function PromosAdminClient() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => onDelete(p._id)}
+                        onClick={() => setDeleteId(p._id)}
                         className="text-xs font-medium text-red-600 hover:underline"
                       >
                         Delete
@@ -351,6 +362,21 @@ export default function PromosAdminClient() {
           </table>
         )}
       </div>
+
+      <ConfirmModal
+        open={!!deleteId}
+        title={isBn ? "প্রোমো মুছবেন?" : "Delete promo?"}
+        message={
+          isBn
+            ? "এটি বাতিল করা যাবে না।"
+            : "This cannot be undone."
+        }
+        confirmLabel={isBn ? "মুছুন" : "Delete"}
+        cancelLabel={isBn ? "বাতিল" : "Cancel"}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => !deleting && setDeleteId(null)}
+      />
     </div>
   );
 }
