@@ -15,8 +15,8 @@ const emptyColor = () => ({
   nameBn: "",
   code: "",
   hex: "#5C0A0A",
-  stock: 0,
   images: { front: "", back: "", side: "" },
+  inventory: [],
 });
 
 function slugify(text) {
@@ -28,6 +28,39 @@ function slugify(text) {
     .replace(/-+/g, "-");
 }
 
+function parseBodySizes(text) {
+  return String(text || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function buildInventoryGrid(longSizes, bodyList, prevInventory = []) {
+  const map = new Map(
+    (prevInventory || []).map((r) => [
+      `${r.length}__${r.bodySize}`,
+      Number(r.stock) || 0,
+    ])
+  );
+  const rows = [];
+  for (const s of longSizes) {
+    const len = s.label?.trim();
+    if (!len) continue;
+    for (const chest of bodyList) {
+      rows.push({
+        length: len,
+        bodySize: String(chest),
+        stock: map.get(`${len}__${chest}`) ?? 0,
+      });
+    }
+  }
+  return rows;
+}
+
+function sumStock(inventory) {
+  return (inventory || []).reduce((s, r) => s + (Number(r.stock) || 0), 0);
+}
+
 function productToForm(p) {
   if (!p) return null;
 
@@ -36,9 +69,17 @@ function productToForm(p) {
     label: s.label || "",
     length: String(s.length ?? ""),
   }));
-  const bodySizesText = (p.bodySizes || [])
-    .map((b) => b.value || b.chest || b)
-    .join(", ");
+  const bodySizesText =
+    (p.bodySizes || []).map((b) => b.value || b.chest || b).join(", ") ||
+    "22, 23, 24, 25, 26";
+  const bodyList = parseBodySizes(bodySizesText);
+  const ls =
+    lengthSizes.length > 0
+      ? lengthSizes
+      : [
+          { label: "M", length: "54" },
+          { label: "L", length: "56" },
+        ];
 
   const colors = (p.colors || []).map((c) => {
     const imgs = c.images || [];
@@ -48,17 +89,18 @@ function productToForm(p) {
       return "";
     };
     const list = imgs.map((im) => (typeof im === "string" ? im : im.url));
+    const inv = Array.isArray(c.inventory) ? c.inventory : [];
     return {
       nameEn: c.name?.en || "",
       nameBn: c.name?.bn || "",
       code: c.code || "",
       hex: c.hex || "#333333",
-      stock: Number(c.stock) || 0,
       images: {
         front: byAngle("front") || list[0] || "",
         back: byAngle("back") || list[1] || "",
         side: byAngle("side") || list[2] || "",
       },
+      inventory: buildInventoryGrid(ls, bodyList, inv),
     };
   });
 
@@ -81,14 +123,8 @@ function productToForm(p) {
     ),
     fabricEn: p.fabric?.en || (typeof p.fabric === "string" ? p.fabric : ""),
     fabricBn: p.fabric?.bn || "",
-    lengthSizes:
-      lengthSizes.length > 0
-        ? lengthSizes
-        : [
-            { label: "M", length: "54" },
-            { label: "L", length: "56" },
-          ],
-    bodySizesText: bodySizesText || "22, 23, 24, 25, 26",
+    lengthSizes: ls,
+    bodySizesText,
     isFeatured: !!p.isFeatured,
     isNewArrival: !!p.isNewArrival,
     isBestSeller: !!p.isBestSeller,
@@ -101,10 +137,7 @@ function buildPayload(form) {
   const regularPrice = Number(form.regularPrice) || 0;
   const discountPrice = Number(form.discountPrice) || 0;
   const hijabAddonPrice = Number(form.hijabAddonPrice) || 0;
-  const bodyList = form.bodySizesText
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const bodyList = parseBodySizes(form.bodySizesText);
 
   return {
     name: { en: form.nameEn.trim(), bn: form.nameBn.trim() },
@@ -151,7 +184,7 @@ function buildPayload(form) {
       label: `${v} inch`,
     })),
     sizeGuide: {
-      lengthLabel: { en: "Body Length", bn: "বোরখার লম্বা" },
+      lengthLabel: { en: "Long size", bn: "লম্বা সাইজ" },
       bodyLabel: { en: "1/2 Chest", bn: "বুকের মাপ (অর্ধেক)" },
       unit: "inch",
       note: {
@@ -160,6 +193,15 @@ function buildPayload(form) {
       },
     },
     colors: form.colors.map((c) => {
+      const inventory = (
+        c.inventory?.length
+          ? c.inventory
+          : buildInventoryGrid(form.lengthSizes, bodyList, [])
+      ).map((r) => ({
+        length: r.length,
+        bodySize: String(r.bodySize),
+        stock: Number(r.stock) || 0,
+      }));
       const imgs = [];
       if (c.images.front)
         imgs.push({
@@ -183,9 +225,9 @@ function buildPayload(form) {
         name: { en: c.nameEn.trim(), bn: c.nameBn.trim() },
         code: c.code.trim() || slugify(c.nameEn),
         hex: c.hex || "#333333",
-        stock: Number(c.stock) || 0,
+        stock: sumStock(inventory),
         images: imgs,
-        inventory: [],
+        inventory,
       };
     }),
     isFeatured: form.isFeatured,
@@ -202,8 +244,6 @@ export default function EditProductClient({ productId }) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(null);
   const [form, setForm] = useState(null);
-
-  // confirm: image remove { index, angle } | color remove { index } | null
   const [confirmAction, setConfirmAction] = useState(null);
 
   useEffect(() => {
@@ -228,6 +268,30 @@ export default function EditProductClient({ productId }) {
     setForm((p) => ({ ...p, [key]: value }));
   };
 
+  const syncInventories = (lengthSizes, bodySizesText, colors) => {
+    const bodyList = parseBodySizes(bodySizesText);
+    return colors.map((c) => ({
+      ...c,
+      inventory: buildInventoryGrid(lengthSizes, bodyList, c.inventory),
+    }));
+  };
+
+  const setLengthSizes = (lengthSizes) => {
+    setForm((p) => ({
+      ...p,
+      lengthSizes,
+      colors: syncInventories(lengthSizes, p.bodySizesText, p.colors),
+    }));
+  };
+
+  const setBodySizesText = (text) => {
+    setForm((p) => ({
+      ...p,
+      bodySizesText: text,
+      colors: syncInventories(p.lengthSizes, text, p.colors),
+    }));
+  };
+
   const updateColor = (index, key, value) => {
     setForm((prev) => {
       const colors = [...prev.colors];
@@ -246,6 +310,16 @@ export default function EditProductClient({ productId }) {
         ...colors[index],
         images: { ...colors[index].images, [angle]: url },
       };
+      return { ...prev, colors };
+    });
+  };
+
+  const updateInventoryStock = (colorIndex, rowIndex, stock) => {
+    setForm((prev) => {
+      const colors = [...prev.colors];
+      const inv = [...(colors[colorIndex].inventory || [])];
+      inv[rowIndex] = { ...inv[rowIndex], stock: Number(stock) || 0 };
+      colors[colorIndex] = { ...colors[colorIndex], inventory: inv };
       return { ...prev, colors };
     });
   };
@@ -283,25 +357,23 @@ export default function EditProductClient({ productId }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     if (!form?.nameEn?.trim()) {
       toast.error("Name (EN) required");
       return;
     }
-    const missingFront = form.colors.some((c) => !c.images?.front);
-    if (missingFront) {
+    if (form.colors.some((c) => !c.images?.front)) {
       toast.error("Each color needs a front image");
       return;
     }
     setSaving(true);
     try {
-      const payload = buildPayload(form);
-      await updateProduct(productId, payload);
+      await updateProduct(productId, buildPayload(form));
       toast.success("Product updated");
       router.push("/dashboard/admin/products");
       router.refresh();
     } catch (err) {
       toast.error(err.message || "Update failed");
-    } finally {
       setSaving(false);
     }
   };
@@ -352,7 +424,6 @@ export default function EditProductClient({ productId }) {
         <p className="mt-1 font-mono text-xs text-[#6B5E58]">{productId}</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-          {/* Basic */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">Basic info</h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -417,7 +488,7 @@ export default function EditProductClient({ productId }) {
                 <label className={label}>Description (EN)</label>
                 <textarea
                   className={input}
-                  rows={3}
+                  rows={4}
                   value={form.descEn}
                   onChange={(e) => setField("descEn", e.target.value)}
                 />
@@ -426,7 +497,7 @@ export default function EditProductClient({ productId }) {
                 <label className={label}>Description (BN)</label>
                 <textarea
                   className={input}
-                  rows={3}
+                  rows={4}
                   value={form.descBn}
                   onChange={(e) => setField("descBn", e.target.value)}
                 />
@@ -434,7 +505,6 @@ export default function EditProductClient({ productId }) {
             </div>
           </section>
 
-          {/* Pricing */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">Pricing</h2>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -478,7 +548,6 @@ export default function EditProductClient({ productId }) {
             </label>
           </section>
 
-          {/* Fabric & sizes */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">
               Fabric & sizes
@@ -502,7 +571,7 @@ export default function EditProductClient({ productId }) {
               </div>
             </div>
 
-            <p className={`${label} mt-4`}>Length sizes</p>
+            <p className={`${label} mt-4`}>Long size (label + inch)</p>
             <div className="space-y-2">
               {form.lengthSizes.map((s, i) => (
                 <div key={i} className="flex gap-2">
@@ -513,7 +582,7 @@ export default function EditProductClient({ productId }) {
                     onChange={(e) => {
                       const lengthSizes = [...form.lengthSizes];
                       lengthSizes[i] = { ...s, label: e.target.value };
-                      setField("lengthSizes", lengthSizes);
+                      setLengthSizes(lengthSizes);
                     }}
                   />
                   <input
@@ -523,15 +592,14 @@ export default function EditProductClient({ productId }) {
                     onChange={(e) => {
                       const lengthSizes = [...form.lengthSizes];
                       lengthSizes[i] = { ...s, length: e.target.value };
-                      setField("lengthSizes", lengthSizes);
+                      setLengthSizes(lengthSizes);
                     }}
                   />
                   <button
                     type="button"
                     className="rounded-xl border border-red-100 px-3 text-red-500"
                     onClick={() =>
-                      setField(
-                        "lengthSizes",
+                      setLengthSizes(
                         form.lengthSizes.filter((_, j) => j !== i)
                       )
                     }
@@ -544,37 +612,47 @@ export default function EditProductClient({ productId }) {
                 type="button"
                 className="text-xs font-semibold text-[#5C0A0A]"
                 onClick={() =>
-                  setField("lengthSizes", [
+                  setLengthSizes([
                     ...form.lengthSizes,
                     { label: "", length: "" },
                   ])
                 }
               >
-                + Add length
+                + Add long size
               </button>
             </div>
 
             <div className="mt-4">
-              <label className={label}>Body / ½ chest (comma)</label>
+              <label className={label}>Chest / ½ body (comma)</label>
               <input
                 className={input}
                 value={form.bodySizesText}
-                onChange={(e) => setField("bodySizesText", e.target.value)}
+                onChange={(e) => setBodySizesText(e.target.value)}
               />
             </div>
           </section>
 
-          {/* Colors */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#1C1412]">
-                Colors & images
+                Colors, images & stock
               </h2>
               <button
                 type="button"
-                onClick={() =>
-                  setField("colors", [...form.colors, emptyColor()])
-                }
+                onClick={() => {
+                  const bodyList = parseBodySizes(form.bodySizesText);
+                  setField("colors", [
+                    ...form.colors,
+                    {
+                      ...emptyColor(),
+                      inventory: buildInventoryGrid(
+                        form.lengthSizes,
+                        bodyList,
+                        []
+                      ),
+                    },
+                  ]);
+                }}
                 className="inline-flex items-center gap-1 rounded-lg bg-[#5C0A0A] px-3 py-1.5 text-xs font-semibold text-white"
               >
                 <FiPlus /> Color
@@ -582,137 +660,196 @@ export default function EditProductClient({ productId }) {
             </div>
 
             <div className="space-y-6">
-              {form.colors.map((c, index) => (
-                <div
-                  key={index}
-                  className="rounded-xl border border-[#E8DFD8] bg-[#F7F3EE]/80 p-4"
-                >
-                  <div className="mb-3 flex justify-between">
-                    <p className="text-xs font-bold text-[#5C0A0A]">
-                      Color #{index + 1}
-                    </p>
-                    {form.colors.length > 1 && (
-                      <button
-                        type="button"
-                        className="text-xs font-medium text-red-600 hover:underline"
-                        onClick={() =>
-                          setConfirmAction({ type: "color", index })
-                        }
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className={label}>Name EN</label>
-                      <input
-                        className={input}
-                        value={c.nameEn}
-                        onChange={(e) =>
-                          updateColor(index, "nameEn", e.target.value)
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label className={label}>Name BN</label>
-                      <input
-                        className={input}
-                        value={c.nameBn}
-                        onChange={(e) =>
-                          updateColor(index, "nameBn", e.target.value)
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label className={label}>Code</label>
-                      <input
-                        className={input}
-                        value={c.code}
-                        onChange={(e) =>
-                          updateColor(index, "code", e.target.value)
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label className={label}>Hex</label>
-                      <input
-                        type="color"
-                        className="h-10 w-full rounded-xl border border-[#E8DFD8]"
-                        value={c.hex}
-                        onChange={(e) =>
-                          updateColor(index, "hex", e.target.value)
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label className={label}>Stock</label>
-                      <input
-                        type="number"
-                        className={input}
-                        value={c.stock}
-                        onChange={(e) =>
-                          updateColor(index, "stock", e.target.value)
-                        }
-                      />
-                    </div>
-                  </div>
+              {form.colors.map((c, index) => {
+                const inv =
+                  c.inventory?.length > 0
+                    ? c.inventory
+                    : buildInventoryGrid(
+                        form.lengthSizes,
+                        parseBodySizes(form.bodySizesText),
+                        []
+                      );
+                const total = sumStock(inv);
 
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    {["front", "back", "side"].map((angle) => (
-                      <div key={angle}>
-                        <p className={`${label} capitalize`}>{angle}</p>
-                        {c.images[angle] ? (
-                          <div className="relative mb-2 aspect-[3/4] overflow-hidden rounded-lg border border-[#E8DFD8] bg-white">
-                            <Image
-                              src={c.images[angle]}
-                              alt={angle}
-                              fill
-                              className="object-cover"
-                              sizes="120px"
-                              unoptimized
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setConfirmAction({
-                                  type: "image",
-                                  index,
-                                  angle,
-                                })
-                              }
-                              className="absolute right-1 top-1 rounded-full bg-black/60 p-1.5 text-white hover:bg-red-600"
-                              aria-label={`Remove ${angle}`}
-                              title="Remove image"
-                            >
-                              <FiTrash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ) : null}
-                        <label className="flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed border-[#C9B896] bg-white px-2 py-2 text-xs text-[#5C0A0A]">
-                          <FiUpload className="h-3.5 w-3.5" />
-                          {uploading === `${index}-${angle}`
-                            ? "..."
-                            : "Upload"}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            disabled={!!uploading}
-                            onChange={(e) =>
-                              handleUpload(index, angle, e.target.files?.[0])
-                            }
-                          />
-                        </label>
+                return (
+                  <div
+                    key={index}
+                    className="rounded-xl border border-[#E8DFD8] bg-[#F7F3EE]/80 p-4"
+                  >
+                    <div className="mb-3 flex justify-between">
+                      <p className="text-xs font-bold text-[#5C0A0A]">
+                        Color #{index + 1}
+                        <span className="ml-2 font-normal text-[#6B5E58]">
+                          Total stock: {total}
+                        </span>
+                      </p>
+                      {form.colors.length > 1 && (
+                        <button
+                          type="button"
+                          className="text-xs font-medium text-red-600 hover:underline"
+                          onClick={() =>
+                            setConfirmAction({ type: "color", index })
+                          }
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className={label}>Name EN</label>
+                        <input
+                          className={input}
+                          value={c.nameEn}
+                          onChange={(e) =>
+                            updateColor(index, "nameEn", e.target.value)
+                          }
+                        />
                       </div>
-                    ))}
+                      <div>
+                        <label className={label}>Name BN</label>
+                        <input
+                          className={input}
+                          value={c.nameBn}
+                          onChange={(e) =>
+                            updateColor(index, "nameBn", e.target.value)
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className={label}>Code</label>
+                        <input
+                          className={input}
+                          value={c.code}
+                          onChange={(e) =>
+                            updateColor(index, "code", e.target.value)
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className={label}>Hex</label>
+                        <input
+                          type="color"
+                          className="h-10 w-full rounded-xl border border-[#E8DFD8]"
+                          value={c.hex}
+                          onChange={(e) =>
+                            updateColor(index, "hex", e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                      {["front", "back", "side"].map((angle) => (
+                        <div key={angle}>
+                          <p className={`${label} capitalize`}>{angle}</p>
+                          {c.images[angle] ? (
+                            <div className="relative mb-2 aspect-[3/4] overflow-hidden rounded-lg border border-[#E8DFD8] bg-white">
+                              <Image
+                                src={c.images[angle]}
+                                alt={angle}
+                                fill
+                                className="object-cover"
+                                sizes="120px"
+                                unoptimized
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmAction({
+                                    type: "image",
+                                    index,
+                                    angle,
+                                  })
+                                }
+                                className="absolute right-1 top-1 rounded-full bg-black/60 p-1.5 text-white hover:bg-red-600"
+                                aria-label={`Remove ${angle}`}
+                                title="Remove image"
+                              >
+                                <FiTrash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ) : null}
+                          <label className="flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed border-[#C9B896] bg-white px-2 py-2 text-xs text-[#5C0A0A]">
+                            <FiUpload className="h-3.5 w-3.5" />
+                            {uploading === `${index}-${angle}`
+                              ? "..."
+                              : "Upload"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={!!uploading}
+                              onChange={(e) =>
+                                handleUpload(index, angle, e.target.files?.[0])
+                              }
+                            />
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-4">
+                      <p className={label}>Stock by Long size × Chest</p>
+                      <div className="overflow-x-auto rounded-xl border border-[#E8DFD8] bg-white">
+                        <table className="min-w-full text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-[#E8DFD8] bg-[#F7F3EE] text-[#6B5E58]">
+                              <th className="px-3 py-2 font-semibold">Long</th>
+                              <th className="px-3 py-2 font-semibold">Chest</th>
+                              <th className="px-3 py-2 font-semibold">Stock</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {inv.map((row, ri) => (
+                              <tr
+                                key={`${row.length}-${row.bodySize}-${ri}`}
+                                className="border-b border-[#E8DFD8]/80"
+                              >
+                                <td className="px-3 py-1.5 font-medium text-[#1C1412]">
+                                  {row.length}
+                                </td>
+                                <td className="px-3 py-1.5 text-[#6B5E58]">
+                                  {row.bodySize}&quot;
+                                </td>
+                                <td className="px-3 py-1.5">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    className="w-20 rounded-lg border border-[#E8DFD8] px-2 py-1 text-sm outline-none focus:border-[#C9B896]"
+                                    value={row.stock}
+                                    onChange={(e) =>
+                                      updateInventoryStock(
+                                        index,
+                                        ri,
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+                                </td>
+                              </tr>
+                            ))}
+                            {inv.length === 0 && (
+                              <tr>
+                                <td
+                                  colSpan={3}
+                                  className="px-3 py-3 text-[#6B5E58]"
+                                >
+                                  Add long sizes &amp; chest above first.
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
-          {/* Flags */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-3 text-sm font-bold text-[#1C1412]">Flags</h2>
             <div className="flex flex-wrap gap-4 text-sm">

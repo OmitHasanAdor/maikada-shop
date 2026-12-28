@@ -30,7 +30,6 @@ export async function generateMetadata({ params }) {
     product.description ||
     `Shop ${name} at Maikada — modest fashion collection.`;
 
-  // new schema: colors[0].images | legacy images
   let image = "";
   if (product.colors?.[0]?.images?.length) {
     const imgs = product.colors[0].images;
@@ -63,6 +62,7 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductDetailsPage({ params }) {
   const { slug } = await params;
+  // null OK — never call notFound() here (causes intermittent 404)
   const product = await getProduct(slug).catch(() => null);
 
   return (

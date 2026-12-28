@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { getOrders, updateOrderStatus, deleteOrder } from "@/lib/api";
+import {
+  getOrders,
+  updateOrderStatus,
+  deleteOrder,
+  sendOrderToCourier,
+} from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import ConfirmModal from "@/components/ConfirmModal";
 
@@ -30,6 +35,7 @@ export default function AdminOrdersClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState("");
+  const [courierBusy, setCourierBusy] = useState("");
   const [deleteOrderId, setDeleteOrderId] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -81,12 +87,42 @@ export default function AdminOrdersClient() {
     }
   };
 
+  const onSendCourier = async (orderId) => {
+    setCourierBusy(orderId);
+    try {
+      const data = await sendOrderToCourier(orderId);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.orderId === orderId
+            ? {
+                ...o,
+                courier: data.courier,
+                status:
+                  o.status === "pending" ? "confirmed" : o.status,
+              }
+            : o
+        )
+      );
+      toast.success(
+        isBn
+          ? `Steadfast: ${data.courier?.tracking_code || "OK"}`
+          : `Steadfast: ${data.courier?.tracking_code || "sent"}`
+      );
+    } catch (e) {
+      toast.error(e.message || "Courier failed");
+    } finally {
+      setCourierBusy("");
+    }
+  };
+
   const confirmDeleteOrder = async () => {
     if (!deleteOrderId) return;
     setDeleting(true);
     try {
       await deleteOrder(deleteOrderId);
-      setOrders((prev) => prev.filter((o) => o.orderId !== deleteOrderId));
+      setOrders((prev) =>
+        prev.filter((o) => o.orderId !== deleteOrderId)
+      );
       toast.success(isBn ? "অর্ডার মুছে ফেলা হয়েছে" : "Order deleted");
       setDeleteOrderId(null);
     } catch (e) {
@@ -105,8 +141,8 @@ export default function AdminOrdersClient() {
           </h1>
           <p className="mt-1 text-sm text-[#6B5E58]">
             {isBn
-              ? "ক্যাশ অন ডেলিভারি অর্ডার · ট্র্যাকিংয়ের জন্য স্ট্যাটাস আপডেট করুন"
-              : "COD orders · update status for tracking"}
+              ? "COD · Steadfast · স্ট্যাটাস আপডেট"
+              : "COD · Steadfast · update status"}
           </p>
         </div>
         <button
@@ -134,7 +170,7 @@ export default function AdminOrdersClient() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[#C9B896]/40 bg-white shadow-sm">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead>
               <tr className="border-b border-[#E8DFD8] bg-[#FBF8F1]/80 text-xs uppercase tracking-wider text-[#6B5E58]">
                 <th className="px-4 py-3 font-medium">
@@ -147,11 +183,10 @@ export default function AdminOrdersClient() {
                   {isBn ? "সর্বমোট" : "Total"}
                 </th>
                 <th className="px-4 py-3 font-medium">
-                  {isBn ? "পেমেন্ট" : "Payment"}
-                </th>
-                <th className="px-4 py-3 font-medium">
                   {isBn ? "স্ট্যাটাস" : "Status"}
                 </th>
+                <th className="px-4 py-3 font-medium">Courier</th>
+                <th className="px-4 py-3 font-medium">IP</th>
                 <th className="px-4 py-3 font-medium">
                   {isBn ? "তারিখ" : "Date"}
                 </th>
@@ -161,75 +196,108 @@ export default function AdminOrdersClient() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((order) => (
-                <tr
-                  key={order.orderId || order._id}
-                  className="border-b border-[#E8DFD8] last:border-0"
-                >
-                  <td className="px-4 py-3">
-                    <p className="font-mono font-semibold text-[#5C0A0A]">
-                      {order.orderId}
-                    </p>
-                    <p className="text-xs text-[#6B5E58]">
-                      {isBn
-                        ? `${(order.items || []).length}টি পণ্য`
-                        : `${(order.items || []).length} item(s)`}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-[#5C0A0A]">
-                      {order.customer?.name || "—"}
-                    </p>
-                    <p className="text-xs text-[#6B5E58]">
-                      {order.customer?.phone || ""}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3 font-semibold text-[#5C0A0A]">
-                    ৳{Number(order.totalPrice || 0).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 text-[#5C0A0A]">
-                    {order.paymentMethod === "COD"
-                      ? isBn
-                        ? "ক্যাশ অন ডেলিভারি"
-                        : "COD"
-                      : order.paymentMethod || "COD"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={order.status || "pending"}
-                      disabled={updating === order.orderId}
-                      onChange={(e) =>
-                        onStatusChange(order.orderId, e.target.value)
-                      }
-                      className={`rounded-lg border-0 px-2.5 py-1.5 text-xs font-semibold capitalize outline-none ring-1 disabled:opacity-60 ${
-                        statusColor[order.status] || statusColor.pending
-                      }`}
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s.key} value={s.key}>
-                          {isBn ? s.labelBn : s.labelEn}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-[#6B5E58]">
-                    {order.createdAt
-                      ? new Date(order.createdAt).toLocaleDateString(
-                          isBn ? "bn-BD" : "en-GB"
-                        )
-                      : "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => setDeleteOrderId(order.orderId)}
-                      className="text-xs font-medium text-[#7A1212] hover:underline"
-                    >
-                      {isBn ? "মুছুন" : "Delete"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {orders.map((order) => {
+                const hasCourier = Boolean(
+                  order.courier?.tracking_code ||
+                    order.courier?.consignment_id
+                );
+                return (
+                  <tr
+                    key={order.orderId || order._id}
+                    className="border-b border-[#E8DFD8] last:border-0"
+                  >
+                    <td className="px-4 py-3">
+                      <p className="font-mono font-semibold text-[#5C0A0A]">
+                        {order.orderId}
+                      </p>
+                      <p className="text-xs text-[#6B5E58]">
+                        {(order.items || []).length} item(s)
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-[#5C0A0A]">
+                        {order.customer?.name || "—"}
+                      </p>
+                      <p className="text-xs text-[#6B5E58]">
+                        {order.customer?.phone || ""}
+                      </p>
+                      <p className="max-w-[180px] truncate text-[10px] text-[#6B5E58]">
+                        {order.customer?.address || ""}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-[#5C0A0A]">
+                      ৳{Number(order.totalPrice || 0).toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <select
+                        value={order.status || "pending"}
+                        disabled={updating === order.orderId}
+                        onChange={(e) =>
+                          onStatusChange(order.orderId, e.target.value)
+                        }
+                        className={`rounded-lg border-0 px-2.5 py-1.5 text-xs font-semibold capitalize outline-none ring-1 disabled:opacity-60 ${
+                          statusColor[order.status] || statusColor.pending
+                        }`}
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s.key} value={s.key}>
+                            {isBn ? s.labelBn : s.labelEn}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {hasCourier ? (
+                        <div>
+                          <p className="font-mono font-semibold text-emerald-700">
+                            {order.courier.tracking_code}
+                          </p>
+                          <p className="text-[10px] text-[#6B5E58]">
+                            ID: {order.courier.consignment_id}
+                          </p>
+                        </div>
+                      ) : (
+                        <span className="text-[#6B5E58]">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[10px] text-[#6B5E58]">
+                      {order.clientIp || "—"}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-[#6B5E58]">
+                      {order.createdAt
+                        ? new Date(order.createdAt).toLocaleDateString(
+                            isBn ? "bn-BD" : "en-GB"
+                          )
+                        : "—"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col gap-1.5">
+                        {!hasCourier && order.status !== "cancelled" && (
+                          <button
+                            type="button"
+                            disabled={courierBusy === order.orderId}
+                            onClick={() => onSendCourier(order.orderId)}
+                            className="text-left text-xs font-semibold text-[#5C0A0A] hover:underline disabled:opacity-50"
+                          >
+                            {courierBusy === order.orderId
+                              ? "..."
+                              : isBn
+                                ? "Steadfast পাঠাও"
+                                : "Send Steadfast"}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setDeleteOrderId(order.orderId)}
+                          className="text-left text-xs font-medium text-[#7A1212] hover:underline"
+                        >
+                          {isBn ? "মুছুন" : "Delete"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -29,7 +29,10 @@ function getPricing(product) {
   const base = discount > 0 && discount < regular ? discount : regular;
   const hijabAddon =
     Number(p.hijabAddonPrice) ||
-    Number(product.hijabOptions?.options?.find((o) => o.value === "with-hijab")?.additionalPrice) ||
+    Number(
+      product.hijabOptions?.options?.find((o) => o.value === "with-hijab")
+        ?.additionalPrice
+    ) ||
     0;
   return { regular, discount, base, hijabAddon };
 }
@@ -75,12 +78,11 @@ export default function ProductDetailsClient({ product }) {
   const lengthSizes = product.lengthSizes || [];
   const bodySizes = product.bodySizes || product.chestSizes || [];
   const hijabEnabled =
-    product.hijabOptions?.enabled === true ||
-    product.hijabOptional === true;
+    product.hijabOptions?.enabled === true || product.hijabOptional === true;
   const hijabOptions = product.hijabOptions?.options || [
     {
       value: "without-hijab",
-      label: { en: "Without Hijab", bn: "হিজাব ছাড়া" },
+      label: { en: "Without Hijab", bn: "হিজাব ছাড়া" },
       additionalPrice: 0,
     },
     {
@@ -123,10 +125,7 @@ export default function ProductDetailsClient({ product }) {
   const lengthLabel = selectedLength?.label || selectedLength?.length || "";
   const selectedBody = bodySizes[bodyIdx] || bodySizes[0];
   const bodyValue =
-    selectedBody?.value ||
-    selectedBody?.chest ||
-    selectedBody ||
-    "";
+    selectedBody?.value || selectedBody?.chest || selectedBody || "";
 
   const stock = hasColors
     ? lengthSizes.length && bodySizes.length
@@ -346,17 +345,18 @@ export default function ProductDetailsClient({ product }) {
                   : `${stock} in stock`}
             </p>
 
-            {/* Color */}
+            {/* Color — bold larger label + smaller thumbs */}
             {hasColors && (
               <div className="mt-6">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
-                  {lang === "bn" ? "কালার" : "Color"}:{" "}
-                  <span className="font-semibold normal-case text-[#1C1412]">
+                <p className="text-sm font-bold text-[#1C1412] sm:text-base">
+                  {lang === "bn" ? "কালার" : "Color"}
+                  <span className="mx-1.5 font-normal text-[#6B5E58]">·</span>
+                  <span className="font-bold text-[#5C0A0A]">
                     {t(colorObj?.name, colorCode)}
                   </span>
                 </p>
 
-                <div className="mt-3 flex flex-wrap gap-2.5">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {product.colors.map((c) => {
                     const thumb =
                       c.images?.find((im) => im.angle === "front")?.url ||
@@ -370,10 +370,10 @@ export default function ProductDetailsClient({ product }) {
                         type="button"
                         title={t(c.name, c.code)}
                         onClick={() => onColorChange(c.code)}
-                        className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-[#F0E6E4] transition sm:h-24 sm:w-20 ${
+                        className={`relative h-12 w-10 shrink-0 overflow-hidden rounded-md border-2 bg-[#F0E6E4] transition sm:h-14 sm:w-11 ${
                           active
-                            ? "border-[#5C0A0A] ring-2 ring-[#5C0A0A]/20"
-                            : "border-[#E8DFD8] opacity-90 hover:border-[#C9B896] hover:opacity-100"
+                            ? "border-[#5C0A0A] ring-2 ring-[#5C0A0A]/25"
+                            : "border-[#E8DFD8] opacity-85 hover:border-[#C9B896] hover:opacity-100"
                         }`}
                       >
                         {thumb ? (
@@ -382,7 +382,7 @@ export default function ProductDetailsClient({ product }) {
                             alt={t(c.name, c.code)}
                             fill
                             className="object-cover object-top"
-                            sizes="80px"
+                            sizes="44px"
                             unoptimized
                           />
                         ) : (
@@ -395,15 +395,20 @@ export default function ProductDetailsClient({ product }) {
                     );
                   })}
                 </div>
+                <p className="mt-1.5 text-[11px] text-[#6B5E58]">
+                  {lang === "bn"
+                    ? "ছোট ছবি = অন্য কালার · বড় গ্যালারি = front/back/side"
+                    : "Small images = other colors · Large gallery = front/back/side"}
+                </p>
               </div>
             )}
 
-            {/* Length */}
+            {/* Long size */}
             {lengthSizes.length > 0 && (
               <div className="mt-6">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
-                    {lang === "bn" ? "লম্বা / সাইজ" : "Length / Size"}
+                    {lang === "bn" ? "লম্বা সাইজ" : "Long size"}
                   </p>
                   {product.sizeGuide && (
                     <button
@@ -438,11 +443,14 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Body / 1/2 chest (Compact padding for mobile) */}
+            {/* Chest */}
             {bodySizes.length > 0 && (
               <div className="mt-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
-                  {t(product.sizeGuide?.bodyLabel, lang === "bn" ? "চেস্ট (½)" : "1/2 Chest")}
+                  {t(
+                    product.sizeGuide?.bodyLabel,
+                    lang === "bn" ? "চেস্ট (½)" : "1/2 Chest"
+                  )}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5 sm:gap-2">
                   {bodySizes.map((b, i) => {
@@ -453,7 +461,7 @@ export default function ProductDetailsClient({ product }) {
                         key={String(val)}
                         type="button"
                         onClick={() => setBodyIdx(i)}
-                        className={`rounded-xl border px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition ${
+                        className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition sm:text-xs ${
                           bodyIdx === i
                             ? "border-[#5C0A0A] bg-[#F0E6E4] text-[#5C0A0A]"
                             : "border-[#E8DFD8] bg-white text-[#1C1412] hover:border-[#C9B896]"
@@ -467,7 +475,7 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Hijab Option (Flex row for mobile) */}
+            {/* Hijab */}
             {hijabEnabled && (
               <div className="mt-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
@@ -479,7 +487,7 @@ export default function ProductDetailsClient({ product }) {
                       key={opt.value}
                       type="button"
                       onClick={() => setHijabValue(opt.value)}
-                      className={`flex-1 rounded-xl border px-1 py-2 text-[11px] sm:text-xs font-semibold transition ${
+                      className={`flex-1 rounded-xl border px-1 py-2 text-[11px] font-semibold transition sm:text-xs ${
                         hijabValue === opt.value
                           ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
                           : "border-[#E8DFD8] bg-white text-[#1C1412]"
@@ -508,12 +516,16 @@ export default function ProductDetailsClient({ product }) {
                 >
                   <FiMinus className="h-4 w-4" />
                 </button>
-                <span className="w-8 text-center text-sm font-semibold">{qty}</span>
+                <span className="w-8 text-center text-sm font-semibold">
+                  {qty}
+                </span>
                 <button
                   type="button"
                   className="p-2 text-[#5C0A0A]"
                   onClick={() =>
-                    setQty((q) => Math.min(stock > 0 ? stock : q + 1, q + 1))
+                    setQty((q) =>
+                      Math.min(stock > 0 ? stock : q + 1, q + 1)
+                    )
                   }
                 >
                   <FiPlus className="h-4 w-4" />
@@ -521,14 +533,14 @@ export default function ProductDetailsClient({ product }) {
               </div>
             </div>
 
-            {/* CTAs - MOVED UP and IN ONE LINE */}
+            {/* CTAs */}
             <div className="mt-6 flex flex-row gap-2">
               <motion.button
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 disabled={outOfStock}
                 onClick={handleBuyNow}
-                className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] py-3 text-[11px] sm:text-xs font-semibold text-[#FAF7F2] shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] py-3 text-[11px] font-semibold text-[#FAF7F2] shadow-lg disabled:cursor-not-allowed disabled:opacity-50 sm:text-xs"
               >
                 <FiZap className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
@@ -541,7 +553,7 @@ export default function ProductDetailsClient({ product }) {
                 type="button"
                 disabled={outOfStock}
                 onClick={handleAdd}
-                className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-[#5C0A0A] bg-white py-3 text-[11px] sm:text-xs font-semibold text-[#5C0A0A] disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-[#5C0A0A] bg-white py-3 text-[11px] font-semibold text-[#5C0A0A] disabled:opacity-50 sm:text-xs"
               >
                 <FiShoppingBag className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
@@ -559,11 +571,12 @@ export default function ProductDetailsClient({ product }) {
                 }`}
                 aria-label="Wishlist"
               >
-                <FiHeart className={`h-5 w-5 ${wished ? "fill-current" : ""}`} />
+                <FiHeart
+                  className={`h-5 w-5 ${wished ? "fill-current" : ""}`}
+                />
               </button>
             </div>
 
-            {/* Fabric */}
             {fabric && (
               <p className="mt-5 text-sm text-[#6B5E58]">
                 <span className="font-semibold text-[#1C1412]">
@@ -573,11 +586,11 @@ export default function ProductDetailsClient({ product }) {
               </p>
             )}
 
-            {/* Description */}
+            {/* Description — preserve line breaks */}
             {description && (
-              <p className="mt-3 text-sm leading-relaxed text-[#6B5E58]">
+              <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#6B5E58]">
                 {description}
-              </p>
+              </div>
             )}
 
             <Link
@@ -588,9 +601,10 @@ export default function ProductDetailsClient({ product }) {
             </Link>
           </div>
         </div>
-<ProductReviews productSlug={product.slug} />
+
+        <ProductReviews productSlug={product.slug} />
       </div>
-      {/* Size guide modal */}
+
       <AnimatePresence>
         {guideOpen && product.sizeGuide && (
           <motion.div
@@ -631,7 +645,7 @@ export default function ProductDetailsClient({ product }) {
                         {lang === "bn" ? "সাইজ" : "Size"}
                       </th>
                       <th className="px-3 py-2 font-semibold">
-                        {t(product.sizeGuide.lengthLabel, "Length")}
+                        {t(product.sizeGuide.lengthLabel, "Long size")}
                       </th>
                     </tr>
                   </thead>

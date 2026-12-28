@@ -43,12 +43,11 @@ export async function getProducts(params = {}) {
 }
 
 export async function getProduct(idOrSlug) {
-  try {
-    const res = await apiFetch(`/products/${idOrSlug}`);
-    return res.json();
-  } catch {
-    return null; // transient fail → page can retry client-side
-  }
+  const res = await fetch(`${BASE}/products/${idOrSlug}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  return res.json();
 }
 
 export async function getFeatured() {
@@ -134,6 +133,30 @@ export async function updateOrderStatus(orderId, status) {
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.message || "Failed to update status");
+  }
+  return res.json();
+}
+
+export async function deleteOrder(orderId) {
+  const res = await fetch(`${BASE}/orders/${orderId}`, {
+    method: "DELETE",
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to delete order");
+  }
+  return res.json();
+}
+
+export async function sendOrderToCourier(orderId) {
+  const res = await fetch(`${BASE}/orders/${orderId}/courier`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Courier push failed");
   }
   return res.json();
 }
@@ -319,14 +342,3 @@ export async function deletePromo(id) {
   return res.json();
 }
 
-export async function deleteOrder(orderId) {
-  const res = await fetch(`${BASE}/orders/${orderId}`, {
-    method: "DELETE",
-    cache: "no-store",
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Failed to delete order");
-  }
-  return res.json();
-}

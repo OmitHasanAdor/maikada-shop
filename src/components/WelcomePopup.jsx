@@ -5,22 +5,16 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import { FiX } from "react-icons/fi";
 
-const STORAGE_KEY = "maikada_welcome_day";
-
-function todayKey() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
+const STORAGE_KEY = "maikada_welcome_at";
+const HOUR_MS = 60 * 60 * 1000; // 1 hour
 
 export default function WelcomePopup() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(STORAGE_KEY) === todayKey()) return;
+      const last = Number(localStorage.getItem(STORAGE_KEY) || 0);
+      if (last && Date.now() - last < HOUR_MS) return;
       setOpen(true);
     } catch {
       setOpen(true);
@@ -30,7 +24,7 @@ export default function WelcomePopup() {
   const close = () => {
     setOpen(false);
     try {
-      localStorage.setItem(STORAGE_KEY, todayKey());
+      localStorage.setItem(STORAGE_KEY, String(Date.now()));
     } catch {
       /* ignore */
     }

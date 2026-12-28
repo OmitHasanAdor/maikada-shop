@@ -15,6 +15,14 @@ import {
   trackPurchase,
 } from "@/lib/analytics";
 
+/** BD mobile → digits only, must be 01XXXXXXXXX */
+function normalizeBdPhone(raw) {
+  let p = String(raw || "").replace(/\D/g, "");
+  if (p.startsWith("880") && p.length >= 13) p = p.slice(2);
+  if (p.length === 10 && p.startsWith("1")) p = "0" + p;
+  return p;
+}
+
 export default function CheckoutClient() {
   const router = useRouter();
   const {
@@ -38,7 +46,7 @@ export default function CheckoutClient() {
 
   const [promoInput, setPromoInput] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
-  const [promo, setPromo] = useState(null); // { code, discount, ... }
+  const [promo, setPromo] = useState(null);
 
   const deliveryFee = getDeliveryFee(zone);
   const subtotal = Number(totalPrice) || 0;
@@ -60,7 +68,6 @@ export default function CheckoutClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  // subtotal বদলালে প্রোমো রি-ভ্যালিডেট
   useEffect(() => {
     if (!promo?.code) return;
     let cancelled = false;
@@ -113,7 +120,7 @@ export default function CheckoutClient() {
   };
 
   const toggleHijab = (item) => {
-    if (!item.showHijab && !item.hijabAddonPrice) {
+    if (!item.showHijab && !Number(item.hijabAddonPrice)) {
       toast.error(
         lang === "bn"
           ? "এই আইটেমে হিজাব অপশন নেই"
@@ -143,6 +150,16 @@ export default function CheckoutClient() {
       return;
     }
 
+    const phone = normalizeBdPhone(form.phone);
+    if (!/^01\d{9}$/.test(phone)) {
+      toast.error(
+        lang === "bn"
+          ? "সঠিক মোবাইল দিন (01XXXXXXXXX)"
+          : "Enter a valid BD mobile (01XXXXXXXXX)"
+      );
+      return;
+    }
+
     if (!cart.length) {
       toast.error(lang === "bn" ? "কার্ট খালি" : "Cart is empty");
       return;
@@ -168,7 +185,7 @@ export default function CheckoutClient() {
       const payload = {
         customer: {
           name: form.name.trim(),
-          phone: form.phone.trim(),
+          phone,
           address: form.address.trim(),
           note: form.note.trim() || "",
         },
@@ -282,6 +299,11 @@ export default function CheckoutClient() {
                 className={inputClass}
                 placeholder="01XXXXXXXXX"
               />
+              <p className="mt-1 text-[11px] text-[#6B5E58]">
+                {lang === "bn"
+                  ? "১১ ডিজিট · 01 দিয়ে শুরু (কুরিয়ারের জন্য প্রয়োজন)"
+                  : "11 digits starting with 01 (required for courier)"}
+              </p>
             </div>
 
             <div>
@@ -330,7 +352,6 @@ export default function CheckoutClient() {
               </div>
             </div>
 
-            {/* Promo */}
             <div>
               <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
                 {lang === "bn" ? "কুপন কোড (ঐচ্ছিক)" : "Coupon (optional)"}
@@ -338,7 +359,9 @@ export default function CheckoutClient() {
               <div className="flex gap-2">
                 <input
                   value={promoInput}
-                  onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                  onChange={(e) =>
+                    setPromoInput(e.target.value.toUpperCase())
+                  }
                   className={inputClass}
                   placeholder={lang === "bn" ? "কোড লিখুন" : "Enter code"}
                   disabled={Boolean(promo)}
@@ -358,11 +381,7 @@ export default function CheckoutClient() {
                     disabled={promoLoading || !promoInput.trim()}
                     className="shrink-0 rounded-xl bg-[#5C0A0A] px-4 text-sm font-semibold text-[#FAF7F2] disabled:opacity-50"
                   >
-                    {promoLoading
-                      ? "..."
-                      : lang === "bn"
-                        ? "Apply"
-                        : "Apply"}
+                    {promoLoading ? "..." : "Apply"}
                   </button>
                 )}
               </div>
@@ -401,7 +420,6 @@ export default function CheckoutClient() {
             </button>
           </form>
 
-          {/* Summary */}
           <div className="h-fit rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold text-[#1C1412]">
               {lang === "bn" ? "আপনার অর্ডার" : "Your order"}
@@ -443,47 +461,49 @@ export default function CheckoutClient() {
                         .join(" · ")}
                     </p>
 
-                 {(item.showHijab || Number(item.hijabAddonPrice) > 0) && (
-  <div className="mt-2 space-y-1.5">
-    <p
-      className={`text-xs font-semibold ${
-        item.withHijab ? "text-[#5C0A0A]" : "text-[#6B5E58]"
-      }`}
-    >
-      {item.withHijab
-        ? lang === "bn"
-          ? "✓ ম্যাচিং হিজাবসহ"
-          : "✓ With matching hijab"
-        : lang === "bn"
-          ? "এখন: হিজাব ছাড়া"
-          : "Now: without hijab"}
-    </p>
+                    {(item.showHijab || Number(item.hijabAddonPrice) > 0) && (
+                      <div className="mt-2 space-y-1.5">
+                        <p
+                          className={`text-xs font-semibold ${
+                            item.withHijab
+                              ? "text-[#5C0A0A]"
+                              : "text-[#6B5E58]"
+                          }`}
+                        >
+                          {item.withHijab
+                            ? lang === "bn"
+                              ? "✓ ম্যাচিং হিজাবসহ"
+                              : "✓ With matching hijab"
+                            : lang === "bn"
+                              ? "এখন: হিজাব ছাড়া"
+                              : "Now: without hijab"}
+                        </p>
 
-    <button
-      type="button"
-      onClick={() => toggleHijab(item)}
-      className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition sm:text-sm ${
-        item.withHijab
-          ? "border border-[#E8DFD8] bg-[#F7F3EE] text-[#5C0A0A] hover:bg-[#F0E6E4]"
-          : "border-2 border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2] shadow-sm hover:opacity-95"
-      }`}
-    >
-      {item.withHijab
-        ? lang === "bn"
-          ? "হিজাব বাদ দিন"
-          : "Remove matching hijab"
-        : lang === "bn"
-          ? `+ ম্যাচিং হিজাব যোগ করুন  (+৳${Number(
-              item.hijabAddonPrice || 0
-            ).toLocaleString()})`
-          : `+ Add matching hijab  (+৳${Number(
-              item.hijabAddonPrice || 0
-            ).toLocaleString()})`}
-    </button>
-  </div>
-)}
+                        <button
+                          type="button"
+                          onClick={() => toggleHijab(item)}
+                          className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition sm:text-sm ${
+                            item.withHijab
+                              ? "border border-[#E8DFD8] bg-[#F7F3EE] text-[#5C0A0A] hover:bg-[#F0E6E4]"
+                              : "border-2 border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2] shadow-sm hover:opacity-95"
+                          }`}
+                        >
+                          {item.withHijab
+                            ? lang === "bn"
+                              ? "হিজাব বাদ দিন"
+                              : "Remove matching hijab"
+                            : lang === "bn"
+                              ? `+ ম্যাচিং হিজাব যোগ করুন  (+৳${Number(
+                                  item.hijabAddonPrice || 0
+                                ).toLocaleString()})`
+                              : `+ Add matching hijab  (+৳${Number(
+                                  item.hijabAddonPrice || 0
+                                ).toLocaleString()})`}
+                        </button>
+                      </div>
+                    )}
 
-                    <p className="text-xs font-semibold text-[#1C1412]">
+                    <p className="mt-1 text-xs font-semibold text-[#1C1412]">
                       ৳{Number(item.price * item.qty).toLocaleString()}
                     </p>
                   </div>
@@ -508,9 +528,7 @@ export default function CheckoutClient() {
                 </div>
               )}
               <div className="flex justify-between text-[#6B5E58]">
-                <span>
-                  {lang === "bn" ? "ডেলিভারি" : "Delivery"}
-                </span>
+                <span>{lang === "bn" ? "ডেলিভারি" : "Delivery"}</span>
                 <span>৳{deliveryFee}</span>
               </div>
               <div className="flex justify-between text-[#6B5E58]">

@@ -4,7 +4,6 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Suspense } from "react";
 import Providers from "@/components/Providers";
-import WelcomePopup from "@/components/WelcomePopup";
 import FloatingContact from "@/components/FloatingContact";
 import CartCODPopup from "@/components/CartCODPopup";
 import Analytics from "@/components/Analytics";
@@ -91,7 +90,6 @@ export default function RootLayout({ children }) {
           </Suspense>
           <main className="flex-1">{children}</main>
           <Footer />
-          <WelcomePopup />
           <FloatingContact />
           <Suspense fallback={null}>
             <Analytics />
