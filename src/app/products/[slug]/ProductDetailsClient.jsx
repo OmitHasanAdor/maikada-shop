@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,6 +21,7 @@ import {
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { trackViewContent } from "@/lib/analytics";
 
 function getPricing(product) {
   const p = product.pricing || product;
@@ -103,6 +104,15 @@ export default function ProductDetailsClient({ product }) {
   );
   const [qty, setQty] = useState(1);
   const [guideOpen, setGuideOpen] = useState(false);
+
+  useEffect(() => {
+    if (!product) return;
+    try {
+      trackViewContent(product);
+    } catch {
+      /* ignore */
+    }
+  }, [product?._id, product?.slug]);
 
   const { regular, discount, base, hijabAddon } = getPricing(product);
   const withHijab = hijabValue === "with-hijab";
@@ -345,7 +355,6 @@ export default function ProductDetailsClient({ product }) {
                   : `${stock} in stock`}
             </p>
 
-            {/* Color — bold larger label + smaller thumbs */}
             {hasColors && (
               <div className="mt-6">
                 <p className="text-sm font-bold text-[#1C1412] sm:text-base">
@@ -403,7 +412,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Long size */}
             {lengthSizes.length > 0 && (
               <div className="mt-6">
                 <div className="flex items-center justify-between gap-2">
@@ -443,7 +451,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Chest */}
             {bodySizes.length > 0 && (
               <div className="mt-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
@@ -475,7 +482,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Hijab */}
             {hijabEnabled && (
               <div className="mt-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
@@ -503,7 +509,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Qty */}
             <div className="mt-5 flex items-center gap-3">
               <span className="text-xs font-semibold uppercase text-[#6B5E58]">
                 {lang === "bn" ? "সংখ্যা" : "Qty"}
@@ -533,7 +538,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             </div>
 
-            {/* CTAs */}
             <div className="mt-6 flex flex-row gap-2">
               <motion.button
                 whileTap={{ scale: 0.98 }}
@@ -586,7 +590,6 @@ export default function ProductDetailsClient({ product }) {
               </p>
             )}
 
-            {/* Description — preserve line breaks */}
             {description && (
               <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#6B5E58]">
                 {description}

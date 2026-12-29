@@ -1,16 +1,36 @@
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "";
 export const GA4_ID = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || "";
+export const TIKTOK_PIXEL_ID = process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID || "";
 
 function fbq(...args) {
   if (typeof window === "undefined") return;
   if (typeof window.fbq !== "function") return;
-  window.fbq(...args);
+  try {
+    window.fbq(...args);
+  } catch {
+    /* ignore */
+  }
 }
 
 function gtag(...args) {
   if (typeof window === "undefined") return;
   if (typeof window.gtag !== "function") return;
-  window.gtag(...args);
+  try {
+    window.gtag(...args);
+  } catch {
+    /* ignore */
+  }
+}
+
+function ttqTrack(event, props = {}) {
+  if (typeof window === "undefined") return;
+  const ttq = window.ttq;
+  if (!ttq || typeof ttq.track !== "function") return;
+  try {
+    ttq.track(event, props);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function productPayload(product, extra = {}) {
@@ -50,15 +70,28 @@ export function trackViewContent(product) {
       },
     ],
   });
+  ttqTrack("ViewContent", {
+    contents: [
+      {
+        content_id: p.content_ids[0],
+        content_type: "product",
+        content_name: p.content_name,
+      },
+    ],
+    value: p.value,
+    currency: "BDT",
+  });
 }
 
 export function trackAddToCart(product, extra = {}) {
   const p = productPayload(product, extra);
-  const qty = extra.qty || 1;
-  fbq("track", "AddToCart", p);
+  const qty = Number(extra.qty) || 1;
+  const lineValue = p.value * qty;
+
+  fbq("track", "AddToCart", { ...p, value: lineValue });
   gtag("event", "add_to_cart", {
     currency: "BDT",
-    value: p.value * qty,
+    value: lineValue,
     items: [
       {
         item_id: p.content_ids[0],
@@ -68,6 +101,19 @@ export function trackAddToCart(product, extra = {}) {
         quantity: qty,
       },
     ],
+  });
+  ttqTrack("AddToCart", {
+    contents: [
+      {
+        content_id: p.content_ids[0],
+        content_type: "product",
+        content_name: p.content_name,
+        quantity: qty,
+        price: p.value,
+      },
+    ],
+    value: lineValue,
+    currency: "BDT",
   });
 }
 
@@ -85,6 +131,17 @@ export function trackAddToWishlist(product) {
         price: p.value,
       },
     ],
+  });
+  ttqTrack("AddToWishlist", {
+    contents: [
+      {
+        content_id: p.content_ids[0],
+        content_type: "product",
+        content_name: p.content_name,
+      },
+    ],
+    value: p.value,
+    currency: "BDT",
   });
 }
 
@@ -110,17 +167,29 @@ export function trackInitiateCheckout({ value, items, numItems }) {
       quantity: i.qty,
     })),
   });
+  ttqTrack("InitiateCheckout", {
+    contents: (items || []).map((i) => ({
+      content_id: String(i.id),
+      content_type: "product",
+      content_name: i.name,
+      quantity: i.qty,
+      price: i.price,
+    })),
+    value: Number(value) || 0,
+    currency: "BDT",
+  });
 }
 
-/** Same event_id as server CAPI → Meta dedupes Pixel + CAPI */
+/** eventID purchase_${orderId} = Meta CAPI event_id (dedupe) */
 export function trackPurchase({ orderId, value, items }) {
   const eventId = `purchase_${orderId}`;
+  const val = Number(value) || 0;
 
   fbq(
     "track",
     "Purchase",
     {
-      value: Number(value) || 0,
+      value: val,
       currency: "BDT",
       content_ids: (items || []).map((i) =>
         String(i.productId || i.id || "")
@@ -137,9 +206,9 @@ export function trackPurchase({ orderId, value, items }) {
   );
 
   gtag("event", "purchase", {
-    transaction_id: orderId,
+    transaction_id: String(orderId || ""),
     currency: "BDT",
-    value: Number(value) || 0,
+    value: val,
     items: (items || []).map((i) => ({
       item_id: String(i.productId || i.id || ""),
       item_name: i.name,
@@ -147,9 +216,22 @@ export function trackPurchase({ orderId, value, items }) {
       quantity: i.qty,
     })),
   });
+
+  ttqTrack("CompletePayment", {
+    contents: (items || []).map((i) => ({
+      content_id: String(i.productId || i.id || ""),
+      content_type: "product",
+      content_name: i.name,
+      quantity: i.qty,
+      price: i.price,
+    })),
+    value: val,
+    currency: "BDT",
+  });
 }
 
 export function trackSearch(searchTerm) {
   fbq("track", "Search", { search_string: searchTerm });
   gtag("event", "search", { search_term: searchTerm });
+  ttqTrack("Search", { query: String(searchTerm || "") });
 }
