@@ -20,7 +20,14 @@ export default function CartCODPopup() {
   const { lang } = useLanguage();
 
   const lineKey = (item) =>
-    `${item.id}-${item.size}-${item.color}-${item.chest || ""}-${item.withHijab ? 1 : 0}`;
+    [
+      item.id,
+      item.size,
+      item.color,
+      item.chest || "",
+      item.withHijab ? 1 : 0,
+      item.hijabSize || "",
+    ].join("-");
 
   const metaLine = (item) =>
     [
@@ -41,13 +48,17 @@ export default function CartCODPopup() {
 
   const hijabText = (item) => {
     if (!item.showHijab && !item.withHijab) return null;
-    return item.withHijab
-      ? lang === "bn"
-        ? "✓ হিজাবসহ"
-        : "✓ With matching hijab"
-      : lang === "bn"
-        ? "হিজাব ছাড়া"
-        : "Without hijab";
+    if (item.withHijab) {
+      const sizePart = item.hijabSize
+        ? lang === "bn"
+          ? ` · সাইজ ${item.hijabSize}`
+          : ` · size ${item.hijabSize}`
+        : "";
+      return lang === "bn"
+        ? `✓ হিজাবসহ${sizePart}`
+        : `✓ With matching hijab${sizePart}`;
+    }
+    return lang === "bn" ? "হিজাব ছাড়া" : "Without hijab";
   };
 
   return (
@@ -153,7 +164,8 @@ export default function CartCODPopup() {
                                 item.color,
                                 item.qty - 1,
                                 item.chest,
-                                item.withHijab
+                                item.withHijab,
+                                item.hijabSize
                               )
                             }
                           >
@@ -170,7 +182,8 @@ export default function CartCODPopup() {
                                 item.color,
                                 item.qty + 1,
                                 item.chest,
-                                item.withHijab
+                                item.withHijab,
+                                item.hijabSize
                               )
                             }
                           >
@@ -186,7 +199,8 @@ export default function CartCODPopup() {
                               item.size,
                               item.color,
                               item.chest,
-                              item.withHijab
+                              item.withHijab,
+                              item.hijabSize
                             )
                           }
                         >

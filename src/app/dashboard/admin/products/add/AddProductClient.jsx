@@ -16,8 +16,8 @@ const emptyColor = () => ({
   code: "",
   hex: "#5C0A0A",
   images: { front: "", back: "", side: "" },
-  /** { length: "M", bodySize: "22", stock: 4 } */
-  inventory: [],
+  /** [{ length: "M", stock: 10 }] — stock only by long size */
+  lengthStock: [],
 });
 
 function slugify(text) {
@@ -29,38 +29,29 @@ function slugify(text) {
     .replace(/-+/g, "-");
 }
 
-function parseBodySizes(text) {
+function parseList(text) {
   return String(text || "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
 }
 
-/** Build full long × chest grid; keep existing stock values */
-function buildInventoryGrid(longSizes, bodyList, prevInventory = []) {
+/** Sync lengthStock rows to current long-size labels; keep existing stock */
+function buildLengthStock(longSizes, prev = []) {
   const map = new Map(
-    (prevInventory || []).map((r) => [
-      `${r.length}__${r.bodySize}`,
-      Number(r.stock) || 0,
-    ])
+    (prev || []).map((r) => [String(r.length), Number(r.stock) || 0])
   );
   const rows = [];
   for (const s of longSizes) {
-    const len = s.label?.trim();
+    const len = String(s.label || "").trim();
     if (!len) continue;
-    for (const chest of bodyList) {
-      rows.push({
-        length: len,
-        bodySize: String(chest),
-        stock: map.get(`${len}__${chest}`) ?? 0,
-      });
-    }
+    rows.push({ length: len, stock: map.get(len) ?? 0 });
   }
   return rows;
 }
 
-function sumStock(inventory) {
-  return (inventory || []).reduce((s, r) => s + (Number(r.stock) || 0), 0);
+function sumLengthStock(lengthStock) {
+  return (lengthStock || []).reduce((s, r) => s + (Number(r.stock) || 0), 0);
 }
 
 export default function AddProductClient() {
@@ -81,6 +72,8 @@ export default function AddProductClient() {
     discountPrice: "",
     hijabAddonPrice: "0",
     hijabEnabled: true,
+    /** admin-managed hijab sizes, comma separated */
+    hijabSizesText: "Free size, S, M, L",
     fabricEn: "Premium Nida",
     fabricBn: "প্রিমিয়াম নিদা",
     lengthSizes: [
@@ -95,7 +88,20 @@ export default function AddProductClient() {
     isBestSeller: false,
   });
 
-  const [colors, setColors] = useState([emptyColor()]);
+  const [colors, setColors] = useState([
+    {
+      ...emptyColor(),
+      lengthStock: buildLengthStock(
+        [
+          { label: "M" },
+          { label: "L" },
+          { label: "XL" },
+          { label: "XXL" },
+        ],
+        []
+      ),
+    },
+  ]);
 
   const setField = (key, value) => {
     setForm((p) => {
@@ -107,25 +113,18 @@ export default function AddProductClient() {
     });
   };
 
-  /** After long/chest list changes → refresh each color inventory grid */
-  const syncInventories = (lengthSizes, bodySizesText) => {
-    const bodyList = parseBodySizes(bodySizesText);
+  const syncLengthStock = (lengthSizes) => {
     setColors((prev) =>
       prev.map((c) => ({
         ...c,
-        inventory: buildInventoryGrid(lengthSizes, bodyList, c.inventory),
+        lengthStock: buildLengthStock(lengthSizes, c.lengthStock),
       }))
     );
   };
 
   const setLengthSizes = (lengthSizes) => {
     setField("lengthSizes", lengthSizes);
-    syncInventories(lengthSizes, form.bodySizesText);
-  };
-
-  const setBodySizesText = (text) => {
-    setField("bodySizesText", text);
-    syncInventories(form.lengthSizes, text);
+    syncLengthStock(lengthSizes);
   };
 
   const updateColor = (index, key, value) => {
@@ -150,25 +149,24 @@ export default function AddProductClient() {
     });
   };
 
-  const updateInventoryStock = (colorIndex, rowIndex, stock) => {
+  const updateLengthStock = (colorIndex, rowIndex, stock) => {
     setColors((prev) => {
       const next = [...prev];
-      const inv = [...(next[colorIndex].inventory || [])];
-      inv[rowIndex] = { ...inv[rowIndex], stock: Number(stock) || 0 };
-      next[colorIndex] = { ...next[colorIndex], inventory: inv };
+      const ls = [...(next[colorIndex].lengthStock || [])];
+      ls[rowIndex] = { ...ls[rowIndex], stock: Number(stock) || 0 };
+      next[colorIndex] = { ...next[colorIndex], lengthStock: ls };
       return next;
     });
   };
 
-  const ensureInventory = (colorIndex) => {
+  const ensureLengthStock = (colorIndex) => {
     setColors((prev) => {
       const c = prev[colorIndex];
-      if (c.inventory?.length) return prev;
-      const bodyList = parseBodySizes(form.bodySizesText);
+      if (c.lengthStock?.length) return prev;
       const next = [...prev];
       next[colorIndex] = {
         ...c,
-        inventory: buildInventoryGrid(form.lengthSizes, bodyList, []),
+        lengthStock: buildLengthStock(form.lengthSizes, []),
       };
       return next;
     });
@@ -194,7 +192,8 @@ export default function AddProductClient() {
     const regularPrice = Number(form.regularPrice) || 0;
     const discountPrice = Number(form.discountPrice) || 0;
     const hijabAddonPrice = Number(form.hijabAddonPrice) || 0;
-    const bodyList = parseBodySizes(form.bodySizesText);
+    const bodyList = parseList(form.bodySizesText);
+    const hijabSizeLabels = parseList(form.hijabSizesText);
 
     return {
       name: { en: form.nameEn.trim(), bn: form.nameBn.trim() },
@@ -215,6 +214,10 @@ export default function AddProductClient() {
       hijabOptional: form.hijabEnabled,
       hijabOptions: {
         enabled: form.hijabEnabled,
+        sizes: hijabSizeLabels.map((label) => ({
+          value: slugify(label) || label,
+          label: { en: label, bn: label },
+        })),
         options: [
           {
             value: "without-hijab",
@@ -234,6 +237,7 @@ export default function AddProductClient() {
         length: Number(s.length) || s.length,
         unit: "inch",
       })),
+      /** Chest options only — no stock */
       bodySizes: bodyList.map((v) => ({
         value: String(v),
         chest: Number(v) || v,
@@ -245,19 +249,17 @@ export default function AddProductClient() {
         bodyLabel: { en: "1/2 Chest", bn: "বুকের মাপ (অর্ধেক)" },
         unit: "inch",
         note: {
-          en: "All measurements are in inches.",
-          bn: "সব মাপ ইঞ্চিতে।",
+          en: "Stock is by long size. Chest is for fit selection only.",
+          bn: "স্টক লম্বা সাইজ অনুযায়ী। চেস্ট শুধু মাপ বেছে নেওয়ার জন্য।",
         },
       },
       colors: colors.map((c) => {
-        const bodyList2 = parseBodySizes(form.bodySizesText);
-        const inventory = (
-          c.inventory?.length
-            ? c.inventory
-            : buildInventoryGrid(form.lengthSizes, bodyList2, [])
+        const lengthStock = (
+          c.lengthStock?.length
+            ? c.lengthStock
+            : buildLengthStock(form.lengthSizes, [])
         ).map((r) => ({
-          length: r.length,
-          bodySize: String(r.bodySize),
+          length: String(r.length),
           stock: Number(r.stock) || 0,
         }));
         const imgs = [];
@@ -283,9 +285,10 @@ export default function AddProductClient() {
           name: { en: c.nameEn.trim(), bn: c.nameBn.trim() },
           code: c.code.trim() || slugify(c.nameEn),
           hex: c.hex || "#333333",
-          stock: sumStock(inventory),
+          stock: sumLengthStock(lengthStock),
+          lengthStock,
           images: imgs,
-          inventory,
+          inventory: [],
         };
       }),
       isFeatured: form.isFeatured,
@@ -297,7 +300,7 @@ export default function AddProductClient() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loading) return; // prevent double submit
+    if (loading) return;
 
     if (!form.nameEn.trim()) {
       toast.error("Name (EN) required");
@@ -315,7 +318,6 @@ export default function AddProductClient() {
     setLoading(true);
     try {
       const payload = buildPayload();
-      // IMPORTANT: template string, not tagged template
       const res = await fetch(`${API}/products`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -337,7 +339,7 @@ export default function AddProductClient() {
 
   const input =
     "w-full rounded-xl border border-[#E8DFD8] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#C9B896] focus:ring-2 focus:ring-[#C9B896]/25";
-  const label = "mb-1 block text-xs font-semibold text-[#6B5E58]";
+  const labelCls = "mb-1 block text-xs font-semibold text-[#6B5E58]";
 
   return (
     <div className="min-h-screen bg-[#F7F3EE] p-4 sm:p-6 lg:p-8">
@@ -351,7 +353,7 @@ export default function AddProductClient() {
 
         <h1 className="text-2xl font-bold text-[#1C1412]">Add Product</h1>
         <p className="mt-1 text-sm text-[#6B5E58]">
-          Multi-color · Long size + chest stock · Cloudinary · Hijab option
+          Stock by long size only · Chest select on storefront · Hijab sizes
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">
@@ -360,7 +362,7 @@ export default function AddProductClient() {
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">Basic info</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className={label}>Name (EN) *</label>
+                <label className={labelCls}>Name (EN) *</label>
                 <input
                   className={input}
                   value={form.nameEn}
@@ -369,7 +371,7 @@ export default function AddProductClient() {
                 />
               </div>
               <div>
-                <label className={label}>Name (BN)</label>
+                <label className={labelCls}>Name (BN)</label>
                 <input
                   className={input}
                   value={form.nameBn}
@@ -377,7 +379,7 @@ export default function AddProductClient() {
                 />
               </div>
               <div>
-                <label className={label}>Slug</label>
+                <label className={labelCls}>Slug</label>
                 <input
                   className={input}
                   value={form.slug}
@@ -391,7 +393,7 @@ export default function AddProductClient() {
                 />
               </div>
               <div>
-                <label className={label}>Product code</label>
+                <label className={labelCls}>Product code</label>
                 <input
                   className={input}
                   value={form.productCode}
@@ -400,7 +402,7 @@ export default function AddProductClient() {
                 />
               </div>
               <div>
-                <label className={label}>Category</label>
+                <label className={labelCls}>Category</label>
                 <select
                   className={input}
                   value={form.category}
@@ -414,7 +416,7 @@ export default function AddProductClient() {
                 </select>
               </div>
               <div>
-                <label className={label}>Subcategory</label>
+                <label className={labelCls}>Subcategory</label>
                 <input
                   className={input}
                   value={form.subcategory}
@@ -424,7 +426,7 @@ export default function AddProductClient() {
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className={label}>Description (EN)</label>
+                <label className={labelCls}>Description (EN)</label>
                 <textarea
                   className={input}
                   rows={4}
@@ -434,7 +436,7 @@ export default function AddProductClient() {
                 />
               </div>
               <div>
-                <label className={label}>Description (BN)</label>
+                <label className={labelCls}>Description (BN)</label>
                 <textarea
                   className={input}
                   rows={4}
@@ -445,12 +447,14 @@ export default function AddProductClient() {
             </div>
           </section>
 
-          {/* Pricing */}
+          {/* Pricing + hijab */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
-            <h2 className="mb-4 text-sm font-bold text-[#1C1412]">Pricing</h2>
+            <h2 className="mb-4 text-sm font-bold text-[#1C1412]">
+              Pricing & hijab
+            </h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className={label}>Regular *</label>
+                <label className={labelCls}>Regular *</label>
                 <input
                   type="number"
                   className={input}
@@ -460,7 +464,7 @@ export default function AddProductClient() {
                 />
               </div>
               <div>
-                <label className={label}>Discount</label>
+                <label className={labelCls}>Discount</label>
                 <input
                   type="number"
                   className={input}
@@ -469,7 +473,7 @@ export default function AddProductClient() {
                 />
               </div>
               <div>
-                <label className={label}>Hijab addon ৳</label>
+                <label className={labelCls}>Hijab addon ৳</label>
                 <input
                   type="number"
                   className={input}
@@ -487,16 +491,30 @@ export default function AddProductClient() {
               />
               Hijab optional (with / without)
             </label>
+            {form.hijabEnabled && (
+              <div className="mt-3">
+                <label className={labelCls}>
+                  Hijab sizes (comma separated) — customer picks when “with
+                  hijab”
+                </label>
+                <input
+                  className={input}
+                  value={form.hijabSizesText}
+                  onChange={(e) => setField("hijabSizesText", e.target.value)}
+                  placeholder="Free size, S, M, L"
+                />
+              </div>
+            )}
           </section>
 
-          {/* Fabric & long sizes */}
+          {/* Fabric & sizes */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-bold text-[#1C1412]">
               Fabric & sizes
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className={label}>Fabric (EN)</label>
+                <label className={labelCls}>Fabric (EN)</label>
                 <input
                   className={input}
                   value={form.fabricEn}
@@ -504,7 +522,7 @@ export default function AddProductClient() {
                 />
               </div>
               <div>
-                <label className={label}>Fabric (BN)</label>
+                <label className={labelCls}>Fabric (BN)</label>
                 <input
                   className={input}
                   value={form.fabricBn}
@@ -513,8 +531,8 @@ export default function AddProductClient() {
               </div>
             </div>
 
-            <p className={`${label} mt-4`}>
-              Long size (label + inch) — e.g. M = 54&quot;
+            <p className={`${labelCls} mt-4`}>
+              Long size (label + inch) — stock is set per color below
             </p>
             <div className="space-y-2">
               {form.lengthSizes.map((s, i) => (
@@ -567,18 +585,16 @@ export default function AddProductClient() {
             </div>
 
             <div className="mt-4">
-              <label className={label}>
-                Chest / ½ body (comma separated inches)
+              <label className={labelCls}>
+                Chest / ½ body (comma separated) — no stock, customer selects
+                only
               </label>
               <input
                 className={input}
                 value={form.bodySizesText}
-                onChange={(e) => setBodySizesText(e.target.value)}
+                onChange={(e) => setField("bodySizesText", e.target.value)}
                 placeholder="22, 23, 24, 25, 26"
               />
-              <p className="mt-1 text-[11px] text-[#6B5E58]">
-                Stock is set per Long size × Chest for each color below.
-              </p>
             </div>
           </section>
 
@@ -586,24 +602,19 @@ export default function AddProductClient() {
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#1C1412]">
-                Colors, images & stock
+                Colors, images & stock (by long size)
               </h2>
               <button
                 type="button"
-                onClick={() => {
-                  const bodyList = parseBodySizes(form.bodySizesText);
+                onClick={() =>
                   setColors((p) => [
                     ...p,
                     {
                       ...emptyColor(),
-                      inventory: buildInventoryGrid(
-                        form.lengthSizes,
-                        bodyList,
-                        []
-                      ),
+                      lengthStock: buildLengthStock(form.lengthSizes, []),
                     },
-                  ]);
-                }}
+                  ])
+                }
                 className="inline-flex items-center gap-1 rounded-lg bg-[#5C0A0A] px-3 py-1.5 text-xs font-semibold text-white"
               >
                 <FiPlus /> Color
@@ -612,21 +623,17 @@ export default function AddProductClient() {
 
             <div className="space-y-6">
               {colors.map((c, index) => {
-                const inv =
-                  c.inventory?.length > 0
-                    ? c.inventory
-                    : buildInventoryGrid(
-                        form.lengthSizes,
-                        parseBodySizes(form.bodySizesText),
-                        []
-                      );
-                const total = sumStock(inv);
+                const ls =
+                  c.lengthStock?.length > 0
+                    ? c.lengthStock
+                    : buildLengthStock(form.lengthSizes, []);
+                const total = sumLengthStock(ls);
 
                 return (
                   <div
                     key={index}
                     className="rounded-xl border border-[#E8DFD8] bg-[#F7F3EE]/80 p-4"
-                    onFocus={() => ensureInventory(index)}
+                    onFocus={() => ensureLengthStock(index)}
                   >
                     <div className="mb-3 flex items-center justify-between">
                       <p className="text-xs font-bold text-[#5C0A0A]">
@@ -650,7 +657,7 @@ export default function AddProductClient() {
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className={label}>Name EN *</label>
+                        <label className={labelCls}>Name EN *</label>
                         <input
                           className={input}
                           value={c.nameEn}
@@ -661,7 +668,7 @@ export default function AddProductClient() {
                         />
                       </div>
                       <div>
-                        <label className={label}>Name BN</label>
+                        <label className={labelCls}>Name BN</label>
                         <input
                           className={input}
                           value={c.nameBn}
@@ -671,7 +678,7 @@ export default function AddProductClient() {
                         />
                       </div>
                       <div>
-                        <label className={label}>Code</label>
+                        <label className={labelCls}>Code</label>
                         <input
                           className={input}
                           value={c.code}
@@ -681,7 +688,7 @@ export default function AddProductClient() {
                         />
                       </div>
                       <div>
-                        <label className={label}>Hex</label>
+                        <label className={labelCls}>Hex</label>
                         <input
                           type="color"
                           className="h-10 w-full cursor-pointer rounded-xl border border-[#E8DFD8]"
@@ -693,11 +700,10 @@ export default function AddProductClient() {
                       </div>
                     </div>
 
-                    {/* Images */}
                     <div className="mt-4 grid gap-3 sm:grid-cols-3">
                       {["front", "back", "side"].map((angle) => (
                         <div key={angle}>
-                          <p className={`${label} capitalize`}>
+                          <p className={`${labelCls} capitalize`}>
                             {angle} {angle === "front" ? "*" : ""}
                           </p>
                           {c.images[angle] ? (
@@ -731,59 +737,55 @@ export default function AddProductClient() {
                       ))}
                     </div>
 
-                    {/* Stock matrix: Long × Chest */}
+                    {/* Stock by long size only */}
                     <div className="mt-4">
-                      <p className={label}>
-                        Stock by Long size × Chest
-                      </p>
+                      <p className={labelCls}>Stock by long size</p>
                       <div className="overflow-x-auto rounded-xl border border-[#E8DFD8] bg-white">
                         <table className="min-w-full text-left text-xs">
                           <thead>
                             <tr className="border-b border-[#E8DFD8] bg-[#F7F3EE] text-[#6B5E58]">
-                              <th className="px-3 py-2 font-semibold">Long</th>
-                              <th className="px-3 py-2 font-semibold">Chest</th>
+                              <th className="px-3 py-2 font-semibold">
+                                Long size
+                              </th>
                               <th className="px-3 py-2 font-semibold">Stock</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {inv.map((row, ri) => (
+                            {ls.map((row, ri) => (
                               <tr
-                                key={`${row.length}-${row.bodySize}-${ri}`}
+                                key={`${row.length}-${ri}`}
                                 className="border-b border-[#E8DFD8]/80"
                               >
                                 <td className="px-3 py-1.5 font-medium text-[#1C1412]">
                                   {row.length}
                                 </td>
-                                <td className="px-3 py-1.5 text-[#6B5E58]">
-                                  {row.bodySize}&quot;
-                                </td>
                                 <td className="px-3 py-1.5">
                                   <input
                                     type="number"
                                     min={0}
-                                    className="w-20 rounded-lg border border-[#E8DFD8] px-2 py-1 text-sm outline-none focus:border-[#C9B896]"
+                                    className="w-24 rounded-lg border border-[#E8DFD8] px-2 py-1 text-sm outline-none focus:border-[#C9B896]"
                                     value={row.stock}
                                     onChange={(e) => {
-                                      ensureInventory(index);
-                                      updateInventoryStock(
+                                      ensureLengthStock(index);
+                                      updateLengthStock(
                                         index,
                                         ri,
                                         e.target.value
                                       );
                                     }}
-                                    onFocus={() => ensureInventory(index)}
+                                    onFocus={() => ensureLengthStock(index)}
                                   />
                                 </td>
                               </tr>
                             ))}
-                            {inv.length === 0 && (
+                            {ls.length === 0 && (
                               <tr>
                                 <td
-                                  colSpan={3}
+                                  colSpan={2}
                                   className="px-3 py-3 text-[#6B5E58]"
                                 >
-                                  Add long sizes &amp; chest list above first.
-                    </td>
+                                  Add long sizes above first.
+                                </td>
                               </tr>
                             )}
                           </tbody>
@@ -796,7 +798,6 @@ export default function AddProductClient() {
             </div>
           </section>
 
-          {/* Flags */}
           <section className="rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="mb-3 text-sm font-bold text-[#1C1412]">Flags</h2>
             <div className="flex flex-wrap gap-4 text-sm">

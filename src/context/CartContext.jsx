@@ -7,13 +7,14 @@ import { trackAddToCart } from "@/lib/analytics";
 const CartContext = createContext(null);
 const CART_KEY = "maikada_cart";
 
-function sameLine(i, id, size, color, chest, withHijab) {
+function sameLine(i, id, size, color, chest, withHijab, hijabSize = "") {
   return (
     i.id === id &&
     i.size === size &&
     i.color === color &&
     (i.chest || "") === (chest || "") &&
-    Boolean(i.withHijab) === Boolean(withHijab)
+    Boolean(i.withHijab) === Boolean(withHijab) &&
+    (i.hijabSize || "") === (hijabSize || "")
   );
 }
 
@@ -42,12 +43,15 @@ export function CartProvider({ children }) {
       qty = 1,
       chest = "",
       withHijab = false,
+      hijabSize = "",
       openPopup = true,
     } = {}
   ) => {
     const id = product._id || product.slug;
     const chestKey = chest || "";
     const hijabKey = Boolean(withHijab);
+    const hijabSizeKey = hijabKey ? hijabSize || "" : "";
+
     const hijabAddonPrice =
       Number(product.hijabAddonPrice) ||
       Number(product.pricing?.hijabAddonPrice) ||
@@ -93,7 +97,7 @@ export function CartProvider({ children }) {
 
     setCart((prev) => {
       const idx = prev.findIndex((i) =>
-        sameLine(i, id, size, color, chestKey, hijabKey)
+        sameLine(i, id, size, color, chestKey, hijabKey, hijabSizeKey)
       );
 
       if (idx > -1) {
@@ -106,6 +110,7 @@ export function CartProvider({ children }) {
           showHijab: next[idx].showHijab || showHijab,
           hijabAddonPrice:
             next[idx].hijabAddonPrice || hijabAddonPrice || 0,
+          hijabSize: hijabSizeKey || next[idx].hijabSize || "",
         };
         return next;
       }
@@ -122,6 +127,7 @@ export function CartProvider({ children }) {
           color,
           chest: chestKey,
           withHijab: hijabKey,
+          hijabSize: hijabSizeKey,
           showHijab,
           hijabAddonPrice,
           qty,
@@ -137,6 +143,7 @@ export function CartProvider({ children }) {
         color,
         chest: chestKey,
         withHijab: hijabKey,
+        hijabSize: hijabSizeKey,
       });
     } catch {
       /* analytics optional */
@@ -145,11 +152,19 @@ export function CartProvider({ children }) {
     if (openPopup !== false) setCartPopupOpen(true);
   };
 
-  const updateQty = (id, size, color, qty, chest = "", withHijab = false) => {
+  const updateQty = (
+    id,
+    size,
+    color,
+    qty,
+    chest = "",
+    withHijab = false,
+    hijabSize = ""
+  ) => {
     setCart((prev) =>
       prev
         .map((i) =>
-          sameLine(i, id, size, color, chest, withHijab)
+          sameLine(i, id, size, color, chest, withHijab, hijabSize)
             ? { ...i, qty: Math.max(1, qty) }
             : i
         )
@@ -162,27 +177,35 @@ export function CartProvider({ children }) {
     size,
     color,
     chest = "",
-    withHijab = false
+    withHijab = false,
+    hijabSize = ""
   ) => {
     setCart((prev) =>
-      prev.filter((i) => !sameLine(i, id, size, color, chest, withHijab))
+      prev.filter(
+        (i) => !sameLine(i, id, size, color, chest, withHijab, hijabSize)
+      )
     );
   };
 
+  /** Toggle with/without hijab on a line (checkout “add hijab” helper) */
   const setLineHijab = (
     id,
     size,
     color,
     chest,
     currentWithHijab,
-    nextWithHijab
+    nextWithHijab,
+    hijabSize = ""
   ) => {
     if (Boolean(currentWithHijab) === Boolean(nextWithHijab)) return;
 
     setCart((prev) => {
       const chestKey = chest || "";
+      const fromSize = currentWithHijab ? hijabSize || "" : "";
+      const toSize = nextWithHijab ? hijabSize || "" : "";
+
       const fromIdx = prev.findIndex((i) =>
-        sameLine(i, id, size, color, chestKey, currentWithHijab)
+        sameLine(i, id, size, color, chestKey, currentWithHijab, fromSize)
       );
       if (fromIdx < 0) return prev;
 
@@ -194,7 +217,7 @@ export function CartProvider({ children }) {
       const newPrice = nextWithHijab ? base + addon : base;
 
       const toIdx = prev.findIndex((i) =>
-        sameLine(i, id, size, color, chestKey, nextWithHijab)
+        sameLine(i, id, size, color, chestKey, nextWithHijab, toSize)
       );
 
       const next = [...prev];
@@ -210,6 +233,7 @@ export function CartProvider({ children }) {
       next[fromIdx] = {
         ...item,
         withHijab: Boolean(nextWithHijab),
+        hijabSize: toSize,
         price: Math.max(0, newPrice),
       };
       return next;

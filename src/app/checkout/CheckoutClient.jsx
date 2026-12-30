@@ -23,6 +23,17 @@ function normalizeBdPhone(raw) {
   return p;
 }
 
+function lineKey(item) {
+  return [
+    item.id,
+    item.size,
+    item.color,
+    item.chest || "",
+    item.withHijab ? 1 : 0,
+    item.hijabSize || "",
+  ].join("-");
+}
+
 export default function CheckoutClient() {
   const router = useRouter();
   const {
@@ -134,7 +145,8 @@ export default function CheckoutClient() {
       item.color,
       item.chest || "",
       item.withHijab,
-      !item.withHijab
+      !item.withHijab,
+      item.hijabSize || ""
     );
   };
 
@@ -178,6 +190,7 @@ export default function CheckoutClient() {
         color: item.color || "",
         chest: item.chest || "",
         withHijab: Boolean(item.withHijab),
+        hijabSize: item.withHijab ? item.hijabSize || "" : "",
         hijabLabel: item.withHijab ? "with-hijab" : "without-hijab",
         image: item.image || "",
       }));
@@ -428,7 +441,7 @@ export default function CheckoutClient() {
             <ul className="mt-4 space-y-3">
               {cart.map((item) => (
                 <li
-                  key={`${item.id}-${item.size}-${item.color}-${item.chest}-${item.withHijab}`}
+                  key={lineKey(item)}
                   className="flex gap-3 border-b border-[#E8DFD8] pb-3 last:border-0"
                 >
                   <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-[#F0E6E4]">
@@ -472,8 +485,16 @@ export default function CheckoutClient() {
                         >
                           {item.withHijab
                             ? lang === "bn"
-                              ? "✓ ম্যাচিং হিজাবসহ"
-                              : "✓ With matching hijab"
+                              ? `✓ ম্যাচিং হিজাবসহ${
+                                  item.hijabSize
+                                    ? ` · সাইজ ${item.hijabSize}`
+                                    : ""
+                                }`
+                              : `✓ With matching hijab${
+                                  item.hijabSize
+                                    ? ` · size ${item.hijabSize}`
+                                    : ""
+                                }`
                             : lang === "bn"
                               ? "এখন: হিজাব ছাড়া"
                               : "Now: without hijab"}

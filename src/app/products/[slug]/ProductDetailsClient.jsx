@@ -55,18 +55,30 @@ function getColorImages(product, colorCode) {
   }));
 }
 
-function getVariantStock(colorObj, lengthLabel, bodyValue) {
-  if (!colorObj) return 0;
-  if (Array.isArray(colorObj.inventory) && colorObj.inventory.length) {
-    const row = colorObj.inventory.find(
-      (r) =>
-        String(r.length) === String(lengthLabel) &&
-        String(r.bodySize) === String(bodyValue)
+/** Stock by long size only (optional chest does not affect stock) */
+function getLongSizeStock(colorObj, lengthLabel, product) {
+  if (!lengthLabel) {
+    if (colorObj) return Number(colorObj.stock) || 0;
+    return Number(product?.stock) || 0;
+  }
+
+  if (colorObj && Array.isArray(colorObj.lengthStock) && colorObj.lengthStock.length) {
+    const row = colorObj.lengthStock.find(
+      (r) => String(r.length) === String(lengthLabel)
     );
     if (row) return Number(row.stock) || 0;
     return 0;
   }
-  return Number(colorObj.stock ?? 0);
+
+  // Legacy: sum inventory rows for this length (ignore chest)
+  if (colorObj && Array.isArray(colorObj.inventory) && colorObj.inventory.length) {
+    return colorObj.inventory
+      .filter((r) => String(r.length) === String(lengthLabel))
+      .reduce((s, r) => s + (Number(r.stock) || 0), 0);
+  }
+
+  if (colorObj) return Number(colorObj.stock) || 0;
+  return Number(product?.stock) || 0;
 }
 
 export default function ProductDetailsClient({ product }) {
@@ -76,8 +88,11 @@ export default function ProductDetailsClient({ product }) {
   const { lang, t } = useLanguage();
 
   const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
+  const multiColor = hasColors && product.colors.length > 1;
   const lengthSizes = product.lengthSizes || [];
   const bodySizes = product.bodySizes || product.chestSizes || [];
+  const hasChest = Array.isArray(bodySizes) && bodySizes.length > 0;
+
   const hijabEnabled =
     product.hijabOptions?.enabled === true || product.hijabOptional === true;
   const hijabOptions = product.hijabOptions?.options || [
@@ -92,6 +107,8 @@ export default function ProductDetailsClient({ product }) {
       additionalPrice: getPricing(product).hijabAddon,
     },
   ];
+  const hijabSizes = product.hijabOptions?.sizes || [];
+  const hasHijabSizes = hijabEnabled && hijabSizes.length > 0;
 
   const [colorCode, setColorCode] = useState(
     hasColors ? product.colors[0].code : ""
@@ -101,6 +118,11 @@ export default function ProductDetailsClient({ product }) {
   const [bodyIdx, setBodyIdx] = useState(0);
   const [hijabValue, setHijabValue] = useState(
     hijabEnabled ? hijabOptions[0]?.value : "without-hijab"
+  );
+  const [hijabSize, setHijabSize] = useState(
+    hasHijabSizes
+      ? hijabSizes[0]?.value || hijabSizes[0]?.label?.en || ""
+      : ""
   );
   const [qty, setQty] = useState(1);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -133,15 +155,12 @@ export default function ProductDetailsClient({ product }) {
 
   const selectedLength = lengthSizes[lengthIdx] || lengthSizes[0];
   const lengthLabel = selectedLength?.label || selectedLength?.length || "";
-  const selectedBody = bodySizes[bodyIdx] || bodySizes[0];
-  const bodyValue =
-    selectedBody?.value || selectedBody?.chest || selectedBody || "";
+  const selectedBody = hasChest ? bodySizes[bodyIdx] || bodySizes[0] : null;
+  const bodyValue = hasChest
+    ? selectedBody?.value || selectedBody?.chest || selectedBody || ""
+    : "";
 
-  const stock = hasColors
-    ? lengthSizes.length && bodySizes.length
-      ? getVariantStock(colorObj, lengthLabel, bodyValue)
-      : Number(colorObj?.stock) || 0
-    : Number(product.stock) || 0;
+  const stock = getLongSizeStock(colorObj, lengthLabel, product);
   const outOfStock = stock <= 0;
 
   const wished = isInWishlist(product);
@@ -161,6 +180,7 @@ export default function ProductDetailsClient({ product }) {
     color: colorCode || colorObj?.name?.en || "",
     chest: bodyValue ? String(bodyValue) : "",
     withHijab,
+    hijabSize: withHijab && hasHijabSizes ? String(hijabSize || "") : "",
     qty,
   };
 
@@ -176,6 +196,12 @@ export default function ProductDetailsClient({ product }) {
       toast.error(lang === "bn" ? "স্টক নেই" : "Out of stock");
       return;
     }
+    if (withHijab && hasHijabSizes && !hijabSize) {
+      toast.error(
+        lang === "bn" ? "হিজাব সাইজ বেছে নিন" : "Select hijab size"
+      );
+      return;
+    }
     addToCart(productForCart, { ...cartPayload, openPopup: true });
     toast.success(lang === "bn" ? "কার্টে যোগ হয়েছে" : "Added to cart");
   };
@@ -183,6 +209,12 @@ export default function ProductDetailsClient({ product }) {
   const handleBuyNow = () => {
     if (outOfStock) {
       toast.error(lang === "bn" ? "স্টক নেই" : "Out of stock");
+      return;
+    }
+    if (withHijab && hasHijabSizes && !hijabSize) {
+      toast.error(
+        lang === "bn" ? "হিজাব সাইজ বেছে নিন" : "Select hijab size"
+      );
       return;
     }
     addToCart(productForCart, { ...cartPayload, openPopup: false });
@@ -223,7 +255,6 @@ export default function ProductDetailsClient({ product }) {
         </nav>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
-          {/* Gallery */}
           <div>
             <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-[#E8DFD8] bg-[#F0E6E4]/40">
               {mainSrc ? (
@@ -308,7 +339,6 @@ export default function ProductDetailsClient({ product }) {
             )}
           </div>
 
-          {/* Info */}
           <div>
             {product.productCode && (
               <p className="text-xs text-[#6B5E58]">
@@ -348,14 +378,24 @@ export default function ProductDetailsClient({ product }) {
             >
               {outOfStock
                 ? lang === "bn"
-                  ? "এই সাইজ/কালারে স্টক নেই"
-                  : "Out of stock for this size/color"
+                  ? "এই লম্বা সাইজে স্টক নেই"
+                  : "Out of stock for this long size"
                 : lang === "bn"
                   ? `${stock} টি আছে`
                   : `${stock} in stock`}
             </p>
 
-            {hasColors && (
+            {hasColors && !multiColor && (
+              <p className="mt-6 text-sm font-bold text-[#1C1412] sm:text-base">
+                {lang === "bn" ? "কালার" : "Color"}
+                <span className="mx-1.5 font-normal text-[#6B5E58]">·</span>
+                <span className="text-[#5C0A0A]">
+                  {t(colorObj?.name, colorCode)}
+                </span>
+              </p>
+            )}
+
+            {multiColor && (
               <div className="mt-6">
                 <p className="text-sm font-bold text-[#1C1412] sm:text-base">
                   {lang === "bn" ? "কালার" : "Color"}
@@ -364,7 +404,6 @@ export default function ProductDetailsClient({ product }) {
                     {t(colorObj?.name, colorCode)}
                   </span>
                 </p>
-
                 <div className="mt-3 flex flex-wrap gap-2">
                   {product.colors.map((c) => {
                     const thumb =
@@ -372,7 +411,6 @@ export default function ProductDetailsClient({ product }) {
                       c.images?.[0]?.url ||
                       (typeof c.images?.[0] === "string" ? c.images[0] : "");
                     const active = colorCode === c.code;
-
                     return (
                       <button
                         key={c.code}
@@ -404,11 +442,6 @@ export default function ProductDetailsClient({ product }) {
                     );
                   })}
                 </div>
-                <p className="mt-1.5 text-[11px] text-[#6B5E58]">
-                  {lang === "bn"
-                    ? "ছোট ছবি = অন্য কালার · বড় গ্যালারি = front/back/side"
-                    : "Small images = other colors · Large gallery = front/back/side"}
-                </p>
               </div>
             )}
 
@@ -451,13 +484,17 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {bodySizes.length > 0 && (
+            {/* Optional chest */}
+            {hasChest && (
               <div className="mt-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
                   {t(
                     product.sizeGuide?.bodyLabel,
                     lang === "bn" ? "চেস্ট (½)" : "1/2 Chest"
-                  )}
+                  )}{" "}
+                  <span className="font-normal normal-case">
+                    ({lang === "bn" ? "ঐচ্ছিক" : "optional"})
+                  </span>
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5 sm:gap-2">
                   {bodySizes.map((b, i) => {
@@ -506,6 +543,34 @@ export default function ProductDetailsClient({ product }) {
                     </button>
                   ))}
                 </div>
+
+                {withHijab && hasHijabSizes && (
+                  <div className="mt-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
+                      {lang === "bn" ? "হিজাব সাইজ" : "Hijab size"}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {hijabSizes.map((s) => {
+                        const val = s.value || s.label?.en || s;
+                        const lab = t(s.label, String(val));
+                        return (
+                          <button
+                            key={String(val)}
+                            type="button"
+                            onClick={() => setHijabSize(String(val))}
+                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                              String(hijabSize) === String(val)
+                                ? "border-[#5C0A0A] bg-[#F0E6E4] text-[#5C0A0A]"
+                                : "border-[#E8DFD8] bg-white text-[#1C1412]"
+                            }`}
+                          >
+                            {lab}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -664,27 +729,29 @@ export default function ProductDetailsClient({ product }) {
                     ))}
                   </tbody>
                 </table>
-                <table className="mt-4 w-full min-w-[280px] text-left text-xs">
-                  <thead>
-                    <tr className="bg-[#F0E6E4] text-[#1C1412]">
-                      <th className="px-3 py-2 font-semibold">
-                        {t(product.sizeGuide.bodyLabel, "1/2 Chest")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bodySizes.map((b) => (
-                      <tr
-                        key={b.value || b.chest}
-                        className="border-b border-[#E8DFD8]"
-                      >
-                        <td className="px-3 py-2">
-                          {b.label || `${b.chest || b.value}"`}
-                        </td>
+                {hasChest && (
+                  <table className="mt-4 w-full min-w-[280px] text-left text-xs">
+                    <thead>
+                      <tr className="bg-[#F0E6E4] text-[#1C1412]">
+                        <th className="px-3 py-2 font-semibold">
+                          {t(product.sizeGuide.bodyLabel, "1/2 Chest")}
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {bodySizes.map((b) => (
+                        <tr
+                          key={b.value || b.chest}
+                          className="border-b border-[#E8DFD8]"
+                        >
+                          <td className="px-3 py-2">
+                            {b.label || `${b.chest || b.value}"`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
               {product.sizeGuide.note && (
                 <p className="mt-4 text-[11px] leading-relaxed text-[#6B5E58]">

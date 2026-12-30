@@ -23,6 +23,16 @@ export default function CartClient() {
 
   const { lang } = useLanguage();
 
+  const lineKey = (item) =>
+    [
+      item.id,
+      item.size,
+      item.color,
+      item.chest || "",
+      item.withHijab ? 1 : 0,
+      item.hijabSize || "",
+    ].join("-");
+
   if (!ready) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center bg-[#F7F3EE]">
@@ -69,11 +79,10 @@ export default function CartClient() {
         </h1>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_280px]">
-          {/* Cart items */}
           <div className="space-y-3">
             {cart.map((item) => (
               <div
-                key={`${item.id}-${item.size}-${item.color}-${item.chest}-${item.withHijab}`}
+                key={lineKey(item)}
                 className="flex gap-4 rounded-2xl border border-[#E8DFD8] bg-white p-4 shadow-sm"
               >
                 <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F0E6E4]">
@@ -125,8 +134,16 @@ export default function CartClient() {
                     >
                       {item.withHijab
                         ? lang === "bn"
-                          ? "অপশন: হিজাবসহ"
-                          : "Option: With matching hijab"
+                          ? `অপশন: হিজাবসহ${
+                              item.hijabSize
+                                ? ` · সাইজ ${item.hijabSize}`
+                                : ""
+                            }`
+                          : `Option: With matching hijab${
+                              item.hijabSize
+                                ? ` · size ${item.hijabSize}`
+                                : ""
+                            }`
                         : lang === "bn"
                           ? "অপশন: হিজাব ছাড়া"
                           : "Option: Without hijab"}
@@ -149,7 +166,8 @@ export default function CartClient() {
                             item.color,
                             item.qty - 1,
                             item.chest,
-                            item.withHijab
+                            item.withHijab,
+                            item.hijabSize
                           )
                         }
                         aria-label="Decrease quantity"
@@ -171,7 +189,8 @@ export default function CartClient() {
                             item.color,
                             item.qty + 1,
                             item.chest,
-                            item.withHijab
+                            item.withHijab,
+                            item.hijabSize
                           )
                         }
                         aria-label="Increase quantity"
@@ -189,7 +208,8 @@ export default function CartClient() {
                           item.size,
                           item.color,
                           item.chest,
-                          item.withHijab
+                          item.withHijab,
+                          item.hijabSize
                         )
                       }
                       aria-label="Remove item"
@@ -202,7 +222,6 @@ export default function CartClient() {
             ))}
           </div>
 
-          {/* Order summary */}
           <div className="h-fit rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold text-[#1C1412]">
               {lang === "bn" ? "অর্ডার সামারি" : "Order Summary"}
