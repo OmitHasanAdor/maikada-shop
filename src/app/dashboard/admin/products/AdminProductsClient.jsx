@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
+import { FiSearch, FiPlus } from "react-icons/fi";
 import { getProducts, deleteProduct } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import ConfirmModal from "@/components/ConfirmModal";
 
 const CATEGORIES = [
+  { key: "", labelEn: "All", labelBn: "সব" },
   { key: "burkha", labelEn: "Burkha", labelBn: "বোরকা" },
   { key: "hijab", labelEn: "Hijab", labelBn: "হিজাব" },
   { key: "niqab", labelEn: "Niqab", labelBn: "নিকাব" },
@@ -47,35 +50,59 @@ function getListStock(p) {
 export default function AdminProductsClient() {
   const { lang } = useLanguage();
   const isBn = lang === "bn";
+  const searchParams = useSearchParams();
+  const lowStockOnly = searchParams.get("lowStock") === "1";
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const catLabel = (key) => {
-    const found = CATEGORIES.find((c) => c.key === key);
-    return found ? (isBn ? found.labelBn : found.labelEn) : key;
-  };
-
-  const load = () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    setError("");
-    getProducts()
-      .then((data) => setProducts(Array.isArray(data) ? data : []))
-      .catch((e) => {
-        setError(e.message);
-        toast.error(
-          isBn ? "পণ্য লোড করতে ব্যর্থ" : "Failed to load products"
-        );
-      })
-      .finally(() => setLoading(false));
-  };
+    try {
+      const data = await getProducts();
+      setProducts(Array.isArray(data) ? data : []);
+    } catch (e) {
+      toast.error(e.message || (isBn ? "লোড ব্যর্থ" : "Load failed"));
+    } finally {
+      setLoading(false);
+    }
+  }, [isBn]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    return products.filter((p) => {
+      if (category && p.category !== category) return false;
+
+      const stock = getListStock(p);
+      if (lowStockOnly && stock > 10) return false;
+
+      const s = q.trim().toLowerCase();
+      if (!s) return true;
+
+      const blob = [
+        p.productCode,
+        p.slug,
+        p.name?.en,
+        p.name?.bn,
+        typeof p.name === "string" ? p.name : "",
+        p.category,
+        p.subcategory,
+        p._id,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return blob.includes(s);
+    });
+  }, [products, q, category, lowStockOnly]);
 
   const confirmDelete = async () => {
     if (!deleteId) return;
@@ -83,18 +110,17 @@ export default function AdminProductsClient() {
     try {
       await deleteProduct(deleteId);
       setProducts((prev) => prev.filter((p) => p._id !== deleteId));
-      toast.success(isBn ? "পণ্য মুছে ফেলা হয়েছে" : "Product deleted");
+      toast.success(isBn ? "মুছে ফেলা হয়েছে" : "Deleted");
       setDeleteId(null);
-    } catch (err) {
-      setError(err.message);
-      toast.error(err.message || (isBn ? "মুছতে ব্যর্থ" : "Delete failed"));
+    } catch (e) {
+      toast.error(e.message || "Failed");
     } finally {
       setDeleting(false);
     }
   };
 
   return (
-    <div className="p-6 sm:p-8">
+    <div className="min-h-screen bg-[#F7F3EE] p-4 sm:p-6 lg:p-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#5C0A0A]">
@@ -102,170 +128,133 @@ export default function AdminProductsClient() {
           </h1>
           <p className="mt-1 text-sm text-[#6B5E58]">
             {isBn
-              ? "মাল্টিকালার · Cloudinary · এড / এডিট / ডিলিট"
-              : "Multi-color · Cloudinary · add / edit / delete"}
+              ? "কোড, নাম, স্লাগ দিয়ে সার্চ"
+              : "Search by code, name, slug"}
+            {lowStockOnly
+              ? isBn
+                ? " · কম স্টক"
+                : " · low stock"
+              : ""}
           </p>
         </div>
         <Link
           href="/dashboard/admin/products/add"
-          className="rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] shadow-md shadow-[#5C0A0A]/25 transition hover:opacity-95"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] shadow-md"
         >
-          {isBn ? "+ পণ্য যোগ করুন" : "+ Add product"}
+          <FiPlus className="h-4 w-4" />
+          {isBn ? "নতুন পণ্য" : "Add product"}
         </Link>
       </div>
 
-      {error && (
-        <p className="mb-4 rounded-xl border border-[#5C0A0A]/20 bg-[#5C0A0A]/5 px-4 py-3 text-sm text-[#5C0A0A]">
-          {error}
-        </p>
-      )}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative max-w-md flex-1">
+          <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={
+              isBn
+                ? "প্রোডাক্ট কোড, নাম, slug..."
+                : "Product code, name, slug..."
+            }
+            className="w-full rounded-xl border border-[#E8DFD8] bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-[#C9B896]/40"
+          />
+        </div>
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="rounded-xl border border-[#E8DFD8] bg-white px-3 py-2.5 text-sm text-[#5C0A0A] outline-none"
+        >
+          {CATEGORIES.map((c) => (
+            <option key={c.key || "all"} value={c.key}>
+              {isBn ? c.labelBn : c.labelEn}
+            </option>
+          ))}
+        </select>
+        {lowStockOnly && (
+          <Link
+            href="/dashboard/admin/products"
+            className="text-sm font-medium text-[#5C0A0A] underline"
+          >
+            {isBn ? "সব পণ্য" : "Show all"}
+          </Link>
+        )}
+      </div>
 
       {loading ? (
         <p className="text-sm text-[#C9B896]">
-          {isBn ? "পণ্য লোড হচ্ছে..." : "Loading products..."}
+          {isBn ? "লোড হচ্ছে..." : "Loading..."}
         </p>
-      ) : products.length === 0 ? (
-        <div className="rounded-2xl border border-[#C9B896]/40 bg-white py-16 text-center text-sm text-[#6B5E58]">
-          {isBn ? (
-            <>
-              কোনো পণ্য নেই।{" "}
-              <Link
-                href="/dashboard/admin/products/add"
-                className="font-semibold text-[#5C0A0A] underline"
-              >
-                পণ্য যোগ করুন
-              </Link>
-            </>
-          ) : (
-            <>
-              No products.{" "}
-              <Link
-                href="/dashboard/admin/products/add"
-                className="font-semibold text-[#5C0A0A] underline"
-              >
-                Add product
-              </Link>
-            </>
-          )}
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-[#E8DFD8] bg-white py-16 text-center text-sm text-[#6B5E58]">
+          {isBn ? "কোনো পণ্য নেই" : "No products found"}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#C9B896]/40 bg-white shadow-sm">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-[#E8DFD8] bg-[#FBF8F1]/80 text-xs uppercase tracking-wider text-[#6B5E58]">
-                <th className="px-4 py-3 font-medium">
-                  {isBn ? "পণ্য" : "Product"}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {isBn ? "ক্যাটাগরি" : "Category"}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {isBn ? "মূল্য" : "Price"}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {isBn ? "স্টক" : "Stock"}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {isBn ? "রঙ" : "Colors"}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {isBn ? "ট্যাগ" : "Flags"}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {isBn ? "অ্যাকশন" : "Actions"}
-                </th>
+        <div className="overflow-x-auto rounded-2xl border border-[#E8DFD8] bg-white shadow-sm">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="bg-[#F0E6E4] text-xs uppercase tracking-wider text-[#6B5E58]">
+              <tr>
+                <th className="px-4 py-3">Img</th>
+                <th className="px-4 py-3">{isBn ? "নাম" : "Name"}</th>
+                <th className="px-4 py-3">Code</th>
+                <th className="px-4 py-3">{isBn ? "দাম" : "Price"}</th>
+                <th className="px-4 py-3">Stock</th>
+                <th className="px-4 py-3">Flags</th>
+                <th className="px-4 py-3">{isBn ? "অ্যাকশন" : "Actions"}</th>
               </tr>
             </thead>
             <tbody>
-              {products.map((p) => {
+              {filtered.map((p) => {
+                const id = p._id;
                 const img = getListImage(p);
                 const price = getListPrice(p);
                 const stock = getListStock(p);
-                const colorCount = Array.isArray(p.colors)
-                  ? p.colors.length
-                  : 0;
-                const displayName =
-                  (isBn ? p.name?.bn : p.name?.en) ||
-                  p.name?.en ||
-                  p.name?.bn ||
-                  "—";
-                const id = p._id;
+                const name = p.name?.en || p.name || p.slug;
 
                 return (
-                  <tr
-                    key={id}
-                    className="border-b border-[#E8DFD8] last:border-0"
-                  >
+                  <tr key={id || p.slug} className="border-t border-[#E8DFD8]">
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="relative h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-[#FBF8F1]">
-                          {img ? (
-                            <Image
-                              src={img}
-                              alt=""
-                              fill
-                              unoptimized
-                              className="object-cover"
-                              sizes="40px"
-                            />
-                          ) : null}
+                      {img ? (
+                        <div className="relative h-12 w-10 overflow-hidden rounded-lg border border-[#E8DFD8]">
+                          <Image
+                            src={img}
+                            alt={name}
+                            fill
+                            className="object-cover"
+                            sizes="40px"
+                            unoptimized
+                          />
                         </div>
-                        <div>
-                          <p className="font-medium text-[#5C0A0A]">
-                            {displayName}
-                          </p>
-                          <p className="text-xs text-[#6B5E58]">
-                            {p.productCode || p.slug}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-[#6B5E58]">
-                      {catLabel(p.category)}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-[#5C0A0A]">
-                      ৳{Number(price || 0).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={
-                          stock <= 0
-                            ? "font-medium text-[#7A1212]"
-                            : "text-emerald-700"
-                        }
-                      >
-                        {stock}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-[#6B5E58]">
-                      {colorCount > 0 ? (
-                        <span className="inline-flex items-center gap-1">
-                          {p.colors.slice(0, 4).map((c) => (
-                            <span
-                              key={c.code || c.hex}
-                              className="inline-block h-3.5 w-3.5 rounded-full border border-white shadow-sm"
-                              style={{
-                                backgroundColor: c.hex || "#ccc",
-                              }}
-                              title={c.name?.en || c.code}
-                            />
-                          ))}
-                          {colorCount > 4 ? (
-                            <span className="text-[10px]">
-                              +{colorCount - 4}
-                            </span>
-                          ) : null}
-                        </span>
                       ) : (
                         "—"
                       )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-[#5C0A0A]">{name}</p>
+                      <p className="text-[11px] text-[#6B5E58]">
+                        {p.category}
+                        {p.slug ? ` · ${p.slug}` : ""}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs">
+                      {p.productCode || "—"}
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-[#5C0A0A]">
+                      ৳{Number(price).toLocaleString()}
+                    </td>
+                    <td
+                      className={`px-4 py-3 text-xs font-medium ${
+                        stock <= 10 ? "text-amber-700" : "text-emerald-700"
+                      }`}
+                    >
+                      {stock}
                     </td>
                     <td className="px-4 py-3 text-[10px] text-[#6B5E58]">
                       {[
                         p.isFeatured && (isBn ? "ফিচার্ড" : "Featured"),
                         p.isNewArrival && (isBn ? "নতুন" : "New"),
                         p.isBestSeller && (isBn ? "বেস্ট" : "Best"),
-                        p.isActive === false && (isBn ? "ইনঅ্যাক্টিভ" : "Off"),
+                        p.isActive === false && (isBn ? "অফ" : "Off"),
                       ]
                         .filter(Boolean)
                         .join(" · ") || "—"}
@@ -307,11 +296,11 @@ export default function AdminProductsClient() {
         title={isBn ? "পণ্য মুছবেন?" : "Delete product?"}
         message={
           isBn
-            ? "এটি বাতিল করা যাবে না। পণ্যটি স্থায়ীভাবে মুছে যাবে।"
-            : "This cannot be undone. The product will be permanently deleted."
+            ? "এটি বাতিল করা যাবে না।"
+            : "This cannot be undone."
         }
-        confirmLabel={isBn ? "হ্যাঁ, মুছুন" : "Yes, delete"}
-        cancelLabel={isBn ? "না" : "Cancel"}
+        confirmLabel={isBn ? "মুছুন" : "Delete"}
+        cancelLabel={isBn ? "বাতিল" : "Cancel"}
         loading={deleting}
         onConfirm={confirmDelete}
         onCancel={() => !deleting && setDeleteId(null)}

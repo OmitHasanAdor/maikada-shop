@@ -8,6 +8,10 @@ import {
   FiShoppingBag,
   FiClock,
   FiAlertCircle,
+  FiCheckCircle,
+  FiTruck,
+  FiHome,
+  FiXCircle,
 } from "react-icons/fi";
 import { getAdminStats } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
@@ -38,14 +42,42 @@ export default function AdminDashboardClient() {
       key: "pendingOrders",
       label: isBn ? "অপেক্ষমাণ" : "Pending",
       icon: FiClock,
-      href: "/dashboard/admin/orders",
+      href: "/dashboard/admin/orders?status=pending",
       color: "from-amber-500 to-amber-600",
+    },
+    {
+      key: "confirmedOrders",
+      label: isBn ? "নিশ্চিত" : "Confirmed",
+      icon: FiCheckCircle,
+      href: "/dashboard/admin/orders?status=confirmed",
+      color: "from-blue-500 to-blue-600",
+    },
+    {
+      key: "shippedOrders",
+      label: isBn ? "পাঠানো" : "Shipped",
+      icon: FiTruck,
+      href: "/dashboard/admin/orders?status=shipped",
+      color: "from-purple-500 to-purple-600",
+    },
+    {
+      key: "deliveredOrders",
+      label: isBn ? "ডেলিভার্ড" : "Delivered",
+      icon: FiHome,
+      href: "/dashboard/admin/orders?status=delivered",
+      color: "from-emerald-500 to-emerald-600",
+    },
+    {
+      key: "cancelledOrders",
+      label: isBn ? "বাতিল" : "Cancelled",
+      icon: FiXCircle,
+      href: "/dashboard/admin/orders?status=cancelled",
+      color: "from-red-500 to-red-600",
     },
     {
       key: "lowStock",
       label: isBn ? "কম স্টক" : "Low Stock",
       icon: FiAlertCircle,
-      href: "/dashboard/admin/products",
+      href: "/dashboard/admin/products?lowStock=1",
       color: "from-[#7A1212] to-[#5C0A0A]",
     },
   ];
@@ -70,7 +102,9 @@ export default function AdminDashboardClient() {
           {isBn ? "ড্যাশবোর্ড" : "Dashboard"}
         </h1>
         <p className="mt-1 text-sm text-[#6B5E58]">
-          {isBn ? "মাইকাদা অ্যাডমিন ওভারভিউ" : "Maikada admin overview"}
+          {isBn
+            ? "কার্ডে ক্লিক করে ফিল্টারড লিস্টে যান"
+            : "Click a card to open the filtered list"}
         </p>
       </div>
 
@@ -83,7 +117,7 @@ export default function AdminDashboardClient() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
-          const value = stats ? stats[card.key] : "—";
+          const value = stats ? stats[card.key] ?? 0 : "—";
           return (
             <Link
               key={card.key}
@@ -117,21 +151,27 @@ export default function AdminDashboardClient() {
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             href="/dashboard/admin/orders"
-            className="rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] shadow-md shadow-[#5C0A0A]/25 transition hover:opacity-95"
+            className="rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] shadow-md"
           >
-            {isBn ? "অর্ডার ম্যানেজ করুন" : "Manage orders"}
+            {isBn ? "সব অর্ডার" : "All orders"}
+          </Link>
+          <Link
+            href="/dashboard/admin/orders?status=pending"
+            className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800"
+          >
+            {isBn ? "শুধু পেন্ডিং" : "Pending only"}
           </Link>
           <Link
             href="/dashboard/admin/products"
-            className="rounded-xl border border-[#C9B896] bg-white px-4 py-2.5 text-sm font-semibold text-[#5C0A0A] transition hover:border-[#5C0A0A]"
+            className="rounded-xl border border-[#C9B896] bg-white px-4 py-2.5 text-sm font-semibold text-[#5C0A0A]"
           >
-            {isBn ? "পণ্য ম্যানেজ করুন" : "Manage products"}
+            {isBn ? "পণ্য" : "Products"}
           </Link>
           <Link
             href="/"
-            className="rounded-xl border border-[#E8DFD8] px-4 py-2.5 text-sm font-medium text-[#6B5E58] transition hover:border-[#C9B896] hover:text-[#5C0A0A]"
+            className="rounded-xl border border-[#E8DFD8] px-4 py-2.5 text-sm font-medium text-[#6B5E58]"
           >
-            {isBn ? "স্টোর দেখুন" : "View store"}
+            {isBn ? "স্টোর" : "Store"}
           </Link>
         </div>
       </div>

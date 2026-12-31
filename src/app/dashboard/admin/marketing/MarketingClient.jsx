@@ -10,11 +10,14 @@ import {
   FiServer,
   FiRefreshCw,
 } from "react-icons/fi";
+import { FaTiktok } from "react-icons/fa";
 import { useLanguage } from "@/context/LanguageContext";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL || "";
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "";
 const GA4_ID = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || "";
+const TIKTOK_PIXEL =
+  process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID || "";
 
 const META_EVENTS = [
   "PageView",
@@ -36,11 +39,21 @@ const GA4_EVENTS = [
   "search",
 ];
 
+const TIKTOK_EVENTS = [
+  "PageView",
+  "ViewContent",
+  "AddToCart",
+  "AddToWishlist",
+  "InitiateCheckout",
+  "CompletePayment",
+  "Search",
+];
+
 export default function MarketingClient() {
   const { lang } = useLanguage();
   const isBn = lang === "bn";
 
-  const [range, setRange] = useState(7); // 7 | 30
+  const [range, setRange] = useState(7);
   const [status, setStatus] = useState(null);
   const [metaInsights, setMetaInsights] = useState(null);
   const [ga4, setGa4] = useState(null);
@@ -56,6 +69,7 @@ export default function MarketingClient() {
           capiConfigured: false,
           metaAdsConfigured: false,
           ga4Configured: false,
+          tiktokConfigured: false,
         })
       );
   }, []);
@@ -74,7 +88,16 @@ export default function MarketingClient() {
   const loadGa4 = useCallback(() => {
     setLoadingGa4(true);
     fetch(`${BASE}/admin/marketing/ga4-overview?range=${range}`)
-      .then((r) => r.json())
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) {
+          return {
+            configured: false,
+            error: data.message || data.error || `HTTP ${r.status}`,
+          };
+        }
+        return data;
+      })
       .then(setGa4)
       .catch((e) => setGa4({ configured: false, error: e.message }))
       .finally(() => setLoadingGa4(false));
@@ -91,9 +114,11 @@ export default function MarketingClient() {
 
   const pixelOk = Boolean(PIXEL_ID);
   const ga4EnvOk = Boolean(GA4_ID);
+  const tiktokEnvOk = Boolean(TIKTOK_PIXEL);
   const capiOk = status?.capiConfigured;
   const adsOk = status?.metaAdsConfigured;
   const ga4ApiOk = status?.ga4Configured;
+  const tiktokOk = status?.tiktokConfigured || tiktokEnvOk;
 
   return (
     <div className="p-6 sm:p-8">
@@ -103,12 +128,11 @@ export default function MarketingClient() {
             {isBn ? "মার্কেটিং ও অ্যানালিটিক্স" : "Marketing & Analytics"}
           </h1>
           <p className="mt-1 text-sm text-[#6B5E58]">
-            Meta Pixel · CAPI · Ads · GA4
+            Meta Pixel · CAPI · Ads · GA4 · TikTok
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Range toggle */}
           <div className="flex rounded-xl border border-[#E8DFD8] bg-white p-0.5 text-sm">
             <button
               type="button"
@@ -149,8 +173,8 @@ export default function MarketingClient() {
         </div>
       </div>
 
-      {/* Status */}
-      <div className="grid gap-4 md:grid-cols-3">
+      {/* Status cards */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatusCard
           icon={<FiFacebook className="h-5 w-5" />}
           title="Meta Pixel"
@@ -185,6 +209,18 @@ export default function MarketingClient() {
           link="https://analytics.google.com/"
           linkText="Open GA4"
         />
+        <StatusCard
+          icon={<FaTiktok className="h-5 w-5" />}
+          title="TikTok Pixel"
+          ok={tiktokOk}
+          label={
+            TIKTOK_PIXEL ||
+            status?.tiktokPixelId ||
+            (isBn ? "সেট নেই" : "Not set")
+          }
+          link="https://ads.tiktok.com/marketing_api/docs?id=1701890976123905"
+          linkText="TikTok Events"
+        />
       </div>
 
       {/* GA4 */}
@@ -198,14 +234,21 @@ export default function MarketingClient() {
           )}
         </div>
 
-        {!ga4ApiOk && ga4?.configured === false ? (
+        {ga4?.error ? (
+          <div className="space-y-2">
+            <p className="text-sm text-red-600">{ga4.error}</p>
+            <p className="text-xs text-[#6B5E58]">
+              {isBn
+                ? "Property access + GOOGLE_PRIVATE_KEY ফরম্যাট চেক করুন। API URL টেস্ট করুন।"
+                : "Check property access + GOOGLE_PRIVATE_KEY format. Test the API URL."}
+            </p>
+          </div>
+        ) : !ga4ApiOk && ga4?.configured === false ? (
           <EmptyConfig
             isBn={isBn}
-            textEn="Add GA4_PROPERTY_ID + GOOGLE_CLIENT_EMAIL + GOOGLE_PRIVATE_KEY on the server."
-            textBn="সার্ভারে GA4_PROPERTY_ID + service account দিন।"
+            textEn="Add GA4_PROPERTY_ID + GOOGLE_CLIENT_EMAIL + GOOGLE_PRIVATE_KEY on the server. Grant the service account Viewer on the GA4 property."
+            textBn="সার্ভারে GA4_PROPERTY_ID + service account দিন এবং GA4 প্রপার্টিতে Viewer অ্যাক্সেস দিন।"
           />
-        ) : ga4?.error ? (
-          <p className="text-sm text-red-600">{ga4.error}</p>
         ) : ga4?.overview ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {[
@@ -222,16 +265,60 @@ export default function MarketingClient() {
               >
                 <p className="text-[11px] text-[#6B5E58]">{k}</p>
                 <p className="mt-1 text-lg font-bold text-[#5C0A0A]">
-                  {Number(v).toLocaleString()}
+                  {Number(v || 0).toLocaleString()}
                 </p>
               </div>
             ))}
           </div>
         ) : (
           <p className="text-sm text-[#6B5E58]">
-            {isBn ? "ডেটা নেই বা লোড হচ্ছে..." : "No data or loading..."}
+            {loadingGa4
+              ? isBn
+                ? "লোড হচ্ছে..."
+                : "Loading..."
+              : isBn
+                ? "ডেটা নেই — API রেসপন্স চেক করুন"
+                : "No data — check API response"}
           </p>
         )}
+      </section>
+
+      {/* TikTok panel */}
+      <section className="mt-8 rounded-2xl border border-[#E8DFD8] bg-white p-5 shadow-sm">
+        <h2 className="mb-2 text-sm font-bold text-[#1C1412]">TikTok Pixel</h2>
+        <p className="mb-4 text-xs text-[#6B5E58]">
+          {isBn
+            ? "ব্রাউজার Pixel + সার্ভার Access Token। ক্যাম্পেইন রিপোর্ট আলাদা Marketing API চায়।"
+            : "Browser pixel + server access token. Campaign reports need TikTok Marketing API + advertiser id."}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-[#E8DFD8] bg-[#F7F3EE]/80 px-4 py-3">
+            <p className="text-[11px] text-[#6B5E58]">Pixel ID</p>
+            <p className="mt-1 break-all font-mono text-sm font-semibold text-[#5C0A0A]">
+              {TIKTOK_PIXEL || status?.tiktokPixelId || "—"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#E8DFD8] bg-[#F7F3EE]/80 px-4 py-3">
+            <p className="text-[11px] text-[#6B5E58]">Events API token</p>
+            <p className="mt-1 text-sm font-semibold text-[#5C0A0A]">
+              {status?.tiktokConfigured
+                ? isBn
+                  ? "সার্ভারে সেট আছে"
+                  : "Set on server"
+                : isBn
+                  ? "টোকেন পাওয়া যায়নি"
+                  : "Token not detected"}
+            </p>
+          </div>
+        </div>
+        <a
+          href="https://ads.tiktok.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#5C0A0A] hover:underline"
+        >
+          TikTok Ads Manager <FiExternalLink className="h-3.5 w-3.5" />
+        </a>
       </section>
 
       {/* Meta campaigns */}
@@ -295,16 +382,15 @@ export default function MarketingClient() {
           </div>
         ) : (
           <p className="text-sm text-[#6B5E58]">
-            {isBn
-              ? "কোনো ক্যাম্পেইন ডেটা নেই।"
-              : "No campaign data."}
+            {isBn ? "কোনো ক্যাম্পেইন ডেটা নেই।" : "No campaign data."}
           </p>
         )}
       </section>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <EventList title="Meta events" items={META_EVENTS} />
         <EventList title="GA4 events" items={GA4_EVENTS} />
+        <EventList title="TikTok events" items={TIKTOK_EVENTS} />
       </div>
 
       <p className="mt-8 text-center text-xs text-[#6B5E58]">

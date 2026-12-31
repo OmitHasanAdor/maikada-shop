@@ -1,8 +1,11 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
+import { FiSearch } from "react-icons/fi";
 import {
   getOrders,
   updateOrderStatus,
@@ -82,6 +85,8 @@ function calcFromItems(items, zone, discount = 0) {
 export default function AdminOrdersClient() {
   const { lang } = useLanguage();
   const isBn = lang === "bn";
+  const searchParams = useSearchParams();
+  const statusFilter = (searchParams.get("status") || "").toLowerCase();
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -91,6 +96,7 @@ export default function AdminOrdersClient() {
   const [deleteOrderId, setDeleteOrderId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [expandedIds, setExpandedIds] = useState({});
+  const [q, setQ] = useState("");
 
   const [editOrder, setEditOrder] = useState(null);
   const [editForm, setEditForm] = useState(null);
@@ -133,6 +139,42 @@ export default function AdminOrdersClient() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      if (
+        statusFilter &&
+        String(o.status || "").toLowerCase() !== statusFilter
+      ) {
+        return false;
+      }
+      const s = q.trim().toLowerCase();
+      if (!s) return true;
+      const blob = [
+        o.orderId,
+        o.customer?.name,
+        o.customer?.phone,
+        o.customer?.address,
+        o.customer?.note,
+        o.clientIp,
+        o.courier?.tracking_code,
+        o.courier?.consignment_id,
+        o.promoCode,
+        o.status,
+        ...(o.items || []).flatMap((i) => [
+          i.name,
+          i.color,
+          i.size,
+          i.slug,
+          i.productId,
+        ]),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return blob.includes(s);
+    });
+  }, [orders, statusFilter, q]);
 
   const openEdit = (order) => {
     setEditOrder(order);
@@ -331,8 +373,9 @@ export default function AdminOrdersClient() {
           </h1>
           <p className="mt-1 text-sm text-[#6B5E58]">
             {isBn
-              ? "COD · Steadfast · এডিট · স্ট্যাটাস"
-              : "COD · Steadfast · edit · status"}
+              ? "COD · Steadfast · সার্চ · এডিট"
+              : "COD · Steadfast · search · edit"}
+            {statusFilter ? ` · ${statusFilter}` : ""}
           </p>
         </div>
         <button
@@ -342,6 +385,31 @@ export default function AdminOrdersClient() {
         >
           {isBn ? "রিফ্রেশ" : "Refresh"}
         </button>
+      </div>
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative max-w-md flex-1">
+          <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9B896]" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={
+              isBn
+                ? "অর্ডার ID, নাম, ফোন, ঠিকানা, ট্র্যাকিং..."
+                : "Order ID, name, phone, address, tracking..."
+            }
+            className="w-full rounded-xl border border-[#E8DFD8] bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-[#C9B896]/40"
+          />
+        </div>
+        {statusFilter && (
+          <Link
+            href="/dashboard/admin/orders"
+            className="text-sm font-medium text-[#5C0A0A] underline"
+          >
+            {isBn ? "সব স্ট্যাটাস দেখুন" : "Clear status filter"} ({statusFilter}
+            )
+          </Link>
+        )}
       </div>
 
       {error && (
@@ -361,9 +429,9 @@ export default function AdminOrdersClient() {
         <p className="text-sm text-[#C9B896]">
           {isBn ? "অর্ডার লোড হচ্ছে..." : "Loading orders..."}
         </p>
-      ) : orders.length === 0 ? (
+      ) : filteredOrders.length === 0 ? (
         <div className="rounded-2xl border border-[#C9B896]/40 bg-white py-16 text-center text-sm text-[#6B5E58]">
-          {isBn ? "এখনো কোনো অর্ডার নেই।" : "No orders yet."}
+          {isBn ? "কোনো অর্ডার নেই।" : "No orders found."}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[#C9B896]/40 bg-white shadow-sm">
@@ -395,7 +463,7 @@ export default function AdminOrdersClient() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((order) => {
+              {filteredOrders.map((order) => {
                 const rowKey = order.orderId || order._id;
                 const isExpanded = Boolean(expandedIds[rowKey]);
                 const items = Array.isArray(order.items) ? order.items : [];
@@ -588,7 +656,6 @@ export default function AdminOrdersClient() {
                       </td>
                     </tr>
 
-                    {/* Full breakdown — same as before */}
                     {isExpanded && (
                       <tr className="border-b border-[#E8DFD8] bg-[#FBF8F1]/60">
                         <td colSpan={8} className="px-5 py-4">
@@ -742,7 +809,6 @@ export default function AdminOrdersClient() {
         </div>
       )}
 
-      {/* Edit modal */}
       {editForm && editOrder && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
           <button
