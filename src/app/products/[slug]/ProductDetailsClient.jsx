@@ -55,14 +55,17 @@ function getColorImages(product, colorCode) {
   }));
 }
 
-/** Stock by long size only (optional chest does not affect stock) */
 function getLongSizeStock(colorObj, lengthLabel, product) {
   if (!lengthLabel) {
     if (colorObj) return Number(colorObj.stock) || 0;
     return Number(product?.stock) || 0;
   }
 
-  if (colorObj && Array.isArray(colorObj.lengthStock) && colorObj.lengthStock.length) {
+  if (
+    colorObj &&
+    Array.isArray(colorObj.lengthStock) &&
+    colorObj.lengthStock.length
+  ) {
     const row = colorObj.lengthStock.find(
       (r) => String(r.length) === String(lengthLabel)
     );
@@ -70,8 +73,11 @@ function getLongSizeStock(colorObj, lengthLabel, product) {
     return 0;
   }
 
-  // Legacy: sum inventory rows for this length (ignore chest)
-  if (colorObj && Array.isArray(colorObj.inventory) && colorObj.inventory.length) {
+  if (
+    colorObj &&
+    Array.isArray(colorObj.inventory) &&
+    colorObj.inventory.length
+  ) {
     return colorObj.inventory
       .filter((r) => String(r.length) === String(lengthLabel))
       .reduce((s, r) => s + (Number(r.stock) || 0), 0);
@@ -79,6 +85,15 @@ function getLongSizeStock(colorObj, lengthLabel, product) {
 
   if (colorObj) return Number(colorObj.stock) || 0;
   return Number(product?.stock) || 0;
+}
+
+function colorThumb(c) {
+  return (
+    c.images?.find((im) => im.angle === "front")?.url ||
+    c.images?.[0]?.url ||
+    (typeof c.images?.[0] === "string" ? c.images[0] : "") ||
+    ""
+  );
 }
 
 export default function ProductDetailsClient({ product }) {
@@ -255,6 +270,7 @@ export default function ProductDetailsClient({ product }) {
         </nav>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
+          {/* Gallery */}
           <div>
             <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-[#E8DFD8] bg-[#F0E6E4]/40">
               {mainSrc ? (
@@ -312,6 +328,7 @@ export default function ProductDetailsClient({ product }) {
               )}
             </div>
 
+            {/* Angle thumbs for selected color */}
             {images.length > 1 && (
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                 {images.map((im, i) => (
@@ -339,6 +356,7 @@ export default function ProductDetailsClient({ product }) {
             )}
           </div>
 
+          {/* Info */}
           <div>
             {product.productCode && (
               <p className="text-xs text-[#6B5E58]">
@@ -385,17 +403,8 @@ export default function ProductDetailsClient({ product }) {
                   : `${stock} in stock`}
             </p>
 
-            {hasColors && !multiColor && (
-              <p className="mt-6 text-sm font-bold text-[#1C1412] sm:text-base">
-                {lang === "bn" ? "কালার" : "Color"}
-                <span className="mx-1.5 font-normal text-[#6B5E58]">·</span>
-                <span className="text-[#5C0A0A]">
-                  {t(colorObj?.name, colorCode)}
-                </span>
-              </p>
-            )}
-
-            {multiColor && (
+            {/* Color: name + hex dots (+ image thumbs if multi) */}
+            {hasColors && (
               <div className="mt-6">
                 <p className="text-sm font-bold text-[#1C1412] sm:text-base">
                   {lang === "bn" ? "কালার" : "Color"}
@@ -404,44 +413,86 @@ export default function ProductDetailsClient({ product }) {
                     {t(colorObj?.name, colorCode)}
                   </span>
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2">
+
+                {/* Hex / swatch dots — always when colors exist */}
+                <div className="mt-3 flex flex-wrap items-center gap-3">
                   {product.colors.map((c) => {
-                    const thumb =
-                      c.images?.find((im) => im.angle === "front")?.url ||
-                      c.images?.[0]?.url ||
-                      (typeof c.images?.[0] === "string" ? c.images[0] : "");
                     const active = colorCode === c.code;
+                    const hex = c.hex || "#9CA3AF";
                     return (
                       <button
-                        key={c.code}
+                        key={`dot-${c.code}`}
                         type="button"
                         title={t(c.name, c.code)}
                         onClick={() => onColorChange(c.code)}
-                        className={`relative h-12 w-10 shrink-0 overflow-hidden rounded-md border-2 bg-[#F0E6E4] transition sm:h-14 sm:w-11 ${
-                          active
-                            ? "border-[#5C0A0A] ring-2 ring-[#5C0A0A]/25"
-                            : "border-[#E8DFD8] opacity-85 hover:border-[#C9B896] hover:opacity-100"
+                        className={`flex flex-col items-center gap-1 ${
+                          multiColor ? "" : "pointer-events-none"
                         }`}
                       >
-                        {thumb ? (
-                          <Image
-                            src={thumb}
-                            alt={t(c.name, c.code)}
-                            fill
-                            className="object-cover object-top"
-                            sizes="44px"
-                            unoptimized
-                          />
-                        ) : (
+                        <span
+                          className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
+                            active
+                              ? "ring-2 ring-[#5C0A0A] ring-offset-2"
+                              : "ring-1 ring-[#E8DFD8] hover:ring-[#C9B896]"
+                          }`}
+                        >
                           <span
-                            className="absolute inset-0"
-                            style={{ backgroundColor: c.hex || "#ddd" }}
+                            className="h-7 w-7 rounded-full border border-black/10"
+                            style={{ backgroundColor: hex }}
                           />
-                        )}
+                        </span>
+                        <span
+                          className={`max-w-[4.5rem] truncate text-[10px] ${
+                            active
+                              ? "font-semibold text-[#5C0A0A]"
+                              : "text-[#6B5E58]"
+                          }`}
+                        >
+                          {t(c.name, c.code)}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
+
+                {/* Product image thumbs per color (multi only) */}
+                {multiColor && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {product.colors.map((c) => {
+                      const thumb = colorThumb(c);
+                      const active = colorCode === c.code;
+                      return (
+                        <button
+                          key={`img-${c.code}`}
+                          type="button"
+                          title={t(c.name, c.code)}
+                          onClick={() => onColorChange(c.code)}
+                          className={`relative h-14 w-11 shrink-0 overflow-hidden rounded-md border-2 bg-[#F0E6E4] transition sm:h-16 sm:w-12 ${
+                            active
+                              ? "border-[#5C0A0A] ring-2 ring-[#5C0A0A]/20"
+                              : "border-[#E8DFD8] opacity-85 hover:border-[#C9B896]"
+                          }`}
+                        >
+                          {thumb ? (
+                            <Image
+                              src={thumb}
+                              alt={t(c.name, c.code)}
+                              fill
+                              className="object-cover object-top"
+                              sizes="48px"
+                              unoptimized
+                            />
+                          ) : (
+                            <span
+                              className="absolute inset-0"
+                              style={{ backgroundColor: c.hex || "#ddd" }}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
@@ -484,7 +535,6 @@ export default function ProductDetailsClient({ product }) {
               </div>
             )}
 
-            {/* Optional chest */}
             {hasChest && (
               <div className="mt-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">

@@ -90,7 +90,9 @@ export default function CheckoutClient() {
         if (!cancelled) {
           setPromo(null);
           toast.error(
-            lang === "bn" ? "প্রোমো আর প্রযোজ্য নয়" : "Promo no longer valid"
+            lang === "bn"
+              ? "প্রোমো আর প্রযোজ্য নয়"
+              : "Promo no longer valid"
           );
         }
       }
@@ -152,6 +154,7 @@ export default function CheckoutClient() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
 
     if (!form.name.trim() || !form.phone.trim() || !form.address.trim()) {
       toast.error(
@@ -235,7 +238,22 @@ export default function CheckoutClient() {
           : "/order-success"
       );
     } catch (err) {
-      toast.error(err.message || "Failed");
+      const msg = err?.message || "Failed";
+      if (/too many orders/i.test(msg) || err?.status === 429) {
+        toast.error(
+          lang === "bn"
+            ? "এই নেটওয়ার্ক থেকে আজ অনেক অর্ডার হয়েছে। পরে চেষ্টা করুন বা সাপোর্টে যোগাযোগ করুন।"
+            : msg
+        );
+      } else if (/duplicate order/i.test(msg) || err?.status === 409) {
+        toast.error(
+          lang === "bn"
+            ? "অর্ডার আইডি কনফ্লিক্ট। আবার চেষ্টা করুন।"
+            : "Order ID conflict. Please try again."
+        );
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -296,6 +314,7 @@ export default function CheckoutClient() {
                 value={form.name}
                 onChange={onChange}
                 className={inputClass}
+                disabled={loading}
               />
             </div>
 
@@ -311,6 +330,7 @@ export default function CheckoutClient() {
                 onChange={onChange}
                 className={inputClass}
                 placeholder="01XXXXXXXXX"
+                disabled={loading}
               />
               <p className="mt-1 text-[11px] text-[#6B5E58]">
                 {lang === "bn"
@@ -330,6 +350,7 @@ export default function CheckoutClient() {
                 value={form.address}
                 onChange={onChange}
                 className={inputClass}
+                disabled={loading}
               />
             </div>
 
@@ -340,8 +361,9 @@ export default function CheckoutClient() {
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={() => setZone("inside")}
-                  className={`flex-1 rounded-xl border px-3 py-2.5 text-left text-sm transition ${
+                  className={`flex-1 rounded-xl border px-3 py-2.5 text-left text-sm transition disabled:opacity-60 ${
                     zone === "inside"
                       ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
                       : "border-[#E8DFD8] bg-white text-[#1C1412]"
@@ -352,8 +374,9 @@ export default function CheckoutClient() {
                 </button>
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={() => setZone("outside")}
-                  className={`flex-1 rounded-xl border px-3 py-2.5 text-left text-sm transition ${
+                  className={`flex-1 rounded-xl border px-3 py-2.5 text-left text-sm transition disabled:opacity-60 ${
                     zone === "outside"
                       ? "border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2]"
                       : "border-[#E8DFD8] bg-white text-[#1C1412]"
@@ -377,13 +400,14 @@ export default function CheckoutClient() {
                   }
                   className={inputClass}
                   placeholder={lang === "bn" ? "কোড লিখুন" : "Enter code"}
-                  disabled={Boolean(promo)}
+                  disabled={Boolean(promo) || loading}
                 />
                 {promo ? (
                   <button
                     type="button"
                     onClick={clearPromo}
-                    className="shrink-0 rounded-xl border border-[#E8DFD8] px-4 text-sm font-semibold text-[#5C0A0A]"
+                    disabled={loading}
+                    className="shrink-0 rounded-xl border border-[#E8DFD8] px-4 text-sm font-semibold text-[#5C0A0A] disabled:opacity-60"
                   >
                     {lang === "bn" ? "সরান" : "Remove"}
                   </button>
@@ -391,7 +415,7 @@ export default function CheckoutClient() {
                   <button
                     type="button"
                     onClick={applyPromo}
-                    disabled={promoLoading || !promoInput.trim()}
+                    disabled={promoLoading || !promoInput.trim() || loading}
                     className="shrink-0 rounded-xl bg-[#5C0A0A] px-4 text-sm font-semibold text-[#FAF7F2] disabled:opacity-50"
                   >
                     {promoLoading ? "..." : "Apply"}
@@ -415,6 +439,7 @@ export default function CheckoutClient() {
                 value={form.note}
                 onChange={onChange}
                 className={inputClass}
+                disabled={loading}
               />
             </div>
 
@@ -502,8 +527,9 @@ export default function CheckoutClient() {
 
                         <button
                           type="button"
+                          disabled={loading}
                           onClick={() => toggleHijab(item)}
-                          className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition sm:text-sm ${
+                          className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition disabled:opacity-60 sm:text-sm ${
                             item.withHijab
                               ? "border border-[#E8DFD8] bg-[#F7F3EE] text-[#5C0A0A] hover:bg-[#F0E6E4]"
                               : "border-2 border-[#5C0A0A] bg-[#5C0A0A] text-[#FAF7F2] shadow-sm hover:opacity-95"
