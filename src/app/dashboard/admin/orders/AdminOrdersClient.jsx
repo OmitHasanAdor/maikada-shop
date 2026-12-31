@@ -8,9 +8,11 @@ import {
   updateOrderStatus,
   deleteOrder,
   sendOrderToCourier,
+  updateOrder,
 } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import ConfirmModal from "@/components/ConfirmModal";
+import { getDeliveryFee } from "@/lib/delivery";
 
 const STATUSES = [
   { key: "pending", labelEn: "Pending", labelBn: "অপেক্ষমাণ" },
@@ -59,12 +61,22 @@ async function fetchOrdersWithRetry(retries = 2) {
       return normalizeOrdersResponse(data);
     } catch (err) {
       lastError = err;
-      if (attempt < retries) {
-        await wait(700 * (attempt + 1));
-      }
+      if (attempt < retries) await wait(700 * (attempt + 1));
     }
   }
   throw lastError;
+}
+
+function calcFromItems(items, zone, discount = 0) {
+  const subtotal = (items || []).reduce(
+    (s, i) => s + Number(i.price || 0) * Number(i.qty || 1),
+    0
+  );
+  const deliveryFee = getDeliveryFee(zone === "outside" ? "outside" : "inside");
+  const disc = Math.min(Number(discount) || 0, subtotal);
+  const totalPrice = Math.max(0, subtotal - disc) + deliveryFee;
+  const totalItems = (items || []).reduce((s, i) => s + Number(i.qty || 1), 0);
+  return { subtotal, deliveryFee, totalPrice, totalItems, discount: disc };
 }
 
 export default function AdminOrdersClient() {
@@ -79,6 +91,10 @@ export default function AdminOrdersClient() {
   const [deleteOrderId, setDeleteOrderId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [expandedIds, setExpandedIds] = useState({});
+
+  const [editOrder, setEditOrder] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [editSaving, setEditSaving] = useState(false);
 
   const loadSeqRef = useRef(0);
 
@@ -96,14 +112,15 @@ export default function AdminOrdersClient() {
       const seq = ++loadSeqRef.current;
       if (!silent) setLoading(true);
       setError("");
-
       try {
         const list = await fetchOrdersWithRetry(2);
         if (seq !== loadSeqRef.current) return;
         setOrders(list);
       } catch (e) {
         if (seq !== loadSeqRef.current) return;
-        const msg = e?.message || (isBn ? "অর্ডার লোড করতে ব্যর্থ" : "Failed to load orders");
+        const msg =
+          e?.message ||
+          (isBn ? "অর্ডার লোড করতে ব্যর্থ" : "Failed to load orders");
         setError(msg);
         if (!silent) toast.error(msg);
       } finally {
@@ -116,6 +133,121 @@ export default function AdminOrdersClient() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const openEdit = (order) => {
+    setEditOrder(order);
+    setEditForm({
+      name: order.customer?.name || "",
+      phone: order.customer?.phone || "",
+      address: order.customer?.address || "",
+      note: order.customer?.note || "",
+      deliveryZone: order.deliveryZone === "outside" ? "outside" : "inside",
+      discount: Number(order.discount) || 0,
+      promoCode: order.promoCode || "",
+      items: (order.items || []).map((it) => ({
+        ...it,
+        qty: Number(it.qty) || 1,
+        price: Number(it.price) || 0,
+        size: it.size || "",
+        color: it.color || "",
+        chest: it.chest || "",
+        withHijab: hasWithHijab(it),
+        hijabSize: it.hijabSize || "",
+      })),
+    });
+  };
+
+  const closeEdit = () => {
+    if (editSaving) return;
+    setEditOrder(null);
+    setEditForm(null);
+  };
+
+  const updateEditItem = (idx, patch) => {
+    setEditForm((f) => {
+      const items = [...f.items];
+      items[idx] = { ...items[idx], ...patch };
+      return { ...f, items };
+    });
+  };
+
+  const removeEditItem = (idx) => {
+    setEditForm((f) => ({
+      ...f,
+      items: f.items.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const saveEdit = async () => {
+    if (!editOrder || !editForm) return;
+    if (
+      !editForm.name.trim() ||
+      !editForm.phone.trim() ||
+      !editForm.address.trim()
+    ) {
+      toast.error(
+        isBn ? "নাম, ফোন ও ঠিকানা লাগবে" : "Name, phone, address required"
+      );
+      return;
+    }
+    if (!editForm.items.length) {
+      toast.error(isBn ? "অন্তত একটি আইটেম রাখুন" : "Keep at least one item");
+      return;
+    }
+
+    const totals = calcFromItems(
+      editForm.items,
+      editForm.deliveryZone,
+      editForm.discount
+    );
+
+    const payload = {
+      customer: {
+        name: editForm.name.trim(),
+        phone: editForm.phone.trim(),
+        address: editForm.address.trim(),
+        note: editForm.note.trim() || "",
+      },
+      items: editForm.items.map((it) => ({
+        productId: it.productId,
+        slug: it.slug,
+        name: it.name,
+        price: Number(it.price) || 0,
+        qty: Math.max(1, Number(it.qty) || 1),
+        size: it.size || "",
+        color: it.color || "",
+        chest: it.chest || "",
+        withHijab: Boolean(it.withHijab),
+        hijabSize: it.withHijab ? it.hijabSize || "" : "",
+        hijabLabel: it.withHijab ? "with-hijab" : "without-hijab",
+        image: it.image || "",
+      })),
+      deliveryZone: editForm.deliveryZone,
+      deliveryFee: totals.deliveryFee,
+      subtotal: totals.subtotal,
+      discount: totals.discount,
+      promoCode: editForm.promoCode || null,
+      totalItems: totals.totalItems,
+      totalPrice: totals.totalPrice,
+    };
+
+    setEditSaving(true);
+    try {
+      const data = await updateOrder(editOrder.orderId, payload);
+      const updated = data.order || { ...editOrder, ...payload };
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.orderId === editOrder.orderId ? { ...o, ...updated } : o
+        )
+      );
+      toast.success(isBn ? "অর্ডার আপডেট হয়েছে" : "Order updated");
+      closeEdit();
+    } catch (e) {
+      toast.error(e.message || "Update failed");
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   const onStatusChange = async (orderId, status) => {
     setUpdating(orderId);
@@ -183,6 +315,13 @@ export default function AdminOrdersClient() {
     }
   };
 
+  const editTotals =
+    editForm &&
+    calcFromItems(editForm.items, editForm.deliveryZone, editForm.discount);
+
+  const inputCls =
+    "w-full rounded-lg border border-[#E8DFD8] bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#C9B896]/40";
+
   return (
     <div className="p-6 sm:p-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -192,8 +331,8 @@ export default function AdminOrdersClient() {
           </h1>
           <p className="mt-1 text-sm text-[#6B5E58]">
             {isBn
-              ? "COD · Steadfast · স্ট্যাটাস আপডেট"
-              : "COD · Steadfast · update status"}
+              ? "COD · Steadfast · এডিট · স্ট্যাটাস"
+              : "COD · Steadfast · edit · status"}
           </p>
         </div>
         <button
@@ -235,7 +374,7 @@ export default function AdminOrdersClient() {
                   {isBn ? "অর্ডার" : "Order"}
                 </th>
                 <th className="px-4 py-3 font-medium">
-                  {isBn ? "পণ্য ও ভ্যারিয়েন্ট" : "Items"}
+                  {isBn ? "পণ্য ও ভ্যারিয়েন্ট" : "Items"}
                 </th>
                 <th className="px-4 py-3 font-medium">
                   {isBn ? "গ্রাহক" : "Customer"}
@@ -303,6 +442,7 @@ export default function AdminOrdersClient() {
                                     width={40}
                                     height={40}
                                     className="h-10 w-10 shrink-0 rounded-lg border border-[#E8DFD8] object-cover"
+                                    unoptimized
                                   />
                                 ) : null}
                                 <div className="min-w-0">
@@ -416,6 +556,13 @@ export default function AdminOrdersClient() {
 
                       <td className="px-4 py-3 align-top">
                         <div className="flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(order)}
+                            className="text-left text-xs font-semibold text-[#5C0A0A] hover:underline"
+                          >
+                            {isBn ? "এডিট" : "Edit"}
+                          </button>
                           {!hasCourier && order.status !== "cancelled" && (
                             <button
                               type="button"
@@ -441,6 +588,7 @@ export default function AdminOrdersClient() {
                       </td>
                     </tr>
 
+                    {/* Full breakdown — same as before */}
                     {isExpanded && (
                       <tr className="border-b border-[#E8DFD8] bg-[#FBF8F1]/60">
                         <td colSpan={8} className="px-5 py-4">
@@ -469,6 +617,7 @@ export default function AdminOrdersClient() {
                                           width={56}
                                           height={64}
                                           className="h-16 w-14 shrink-0 rounded-lg border border-[#E8DFD8] object-cover"
+                                          unoptimized
                                         />
                                       )}
                                       <div className="min-w-0 flex-1 text-xs">
@@ -590,6 +739,279 @@ export default function AdminOrdersClient() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Edit modal */}
+      {editForm && editOrder && (
+        <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/50"
+            aria-label="Close"
+            onClick={closeEdit}
+          />
+          <div className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-[#E8DFD8] px-4 py-3">
+              <div>
+                <p className="text-sm font-bold text-[#5C0A0A]">
+                  {isBn ? "অর্ডার এডিট" : "Edit order"}
+                </p>
+                <p className="font-mono text-xs text-[#6B5E58]">
+                  {editOrder.orderId}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeEdit}
+                className="rounded-lg px-2 py-1 text-sm text-[#6B5E58] hover:bg-[#F0E6E4]"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+              <p className="text-xs font-semibold uppercase text-[#6B5E58]">
+                {isBn ? "গ্রাহক" : "Customer"}
+              </p>
+              <input
+                className={inputCls}
+                placeholder={isBn ? "নাম" : "Name"}
+                value={editForm.name}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, name: e.target.value }))
+                }
+              />
+              <input
+                className={inputCls}
+                placeholder="01XXXXXXXXX"
+                value={editForm.phone}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, phone: e.target.value }))
+                }
+              />
+              <textarea
+                className={inputCls}
+                rows={2}
+                placeholder={isBn ? "ঠিকানা" : "Address"}
+                value={editForm.address}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, address: e.target.value }))
+                }
+              />
+              <textarea
+                className={inputCls}
+                rows={2}
+                placeholder={isBn ? "নোট" : "Note"}
+                value={editForm.note}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, note: e.target.value }))
+                }
+              />
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditForm((f) => ({ ...f, deliveryZone: "inside" }))
+                  }
+                  className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
+                    editForm.deliveryZone === "inside"
+                      ? "border-[#5C0A0A] bg-[#5C0A0A] text-white"
+                      : "border-[#E8DFD8]"
+                  }`}
+                >
+                  {isBn ? "ঢাকার ভিতরে ৳80" : "Inside ৳80"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditForm((f) => ({ ...f, deliveryZone: "outside" }))
+                  }
+                  className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
+                    editForm.deliveryZone === "outside"
+                      ? "border-[#5C0A0A] bg-[#5C0A0A] text-white"
+                      : "border-[#E8DFD8]"
+                  }`}
+                >
+                  {isBn ? "বাইরে ৳150" : "Outside ৳150"}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] text-[#6B5E58]">
+                    {isBn ? "ডিসকাউন্ট ৳" : "Discount ৳"}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    className={inputCls}
+                    value={editForm.discount}
+                    onChange={(e) =>
+                      setEditForm((f) => ({
+                        ...f,
+                        discount: Number(e.target.value) || 0,
+                      }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-[#6B5E58]">Promo</label>
+                  <input
+                    className={inputCls}
+                    value={editForm.promoCode}
+                    onChange={(e) =>
+                      setEditForm((f) => ({
+                        ...f,
+                        promoCode: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <p className="text-xs font-semibold uppercase text-[#6B5E58]">
+                {isBn ? "আইটেম" : "Items"}
+              </p>
+              {editForm.items.map((it, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-2 rounded-xl border border-[#E8DFD8] bg-[#FBF8F1]/80 p-3"
+                >
+                  <p className="text-xs font-semibold text-[#5C0A0A]">
+                    {it.name}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      className={inputCls}
+                      placeholder="Color"
+                      value={it.color}
+                      onChange={(e) =>
+                        updateEditItem(idx, { color: e.target.value })
+                      }
+                    />
+                    <input
+                      className={inputCls}
+                      placeholder="Size / Long"
+                      value={it.size}
+                      onChange={(e) =>
+                        updateEditItem(idx, { size: e.target.value })
+                      }
+                    />
+                    <input
+                      className={inputCls}
+                      placeholder="Chest"
+                      value={it.chest}
+                      onChange={(e) =>
+                        updateEditItem(idx, { chest: e.target.value })
+                      }
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      className={inputCls}
+                      placeholder="Qty"
+                      value={it.qty}
+                      onChange={(e) =>
+                        updateEditItem(idx, {
+                          qty: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      className={inputCls}
+                      placeholder="Unit price"
+                      value={it.price}
+                      onChange={(e) =>
+                        updateEditItem(idx, {
+                          price: Number(e.target.value) || 0,
+                        })
+                      }
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-[#6B5E58]">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(it.withHijab)}
+                      onChange={(e) =>
+                        updateEditItem(idx, {
+                          withHijab: e.target.checked,
+                          hijabSize: e.target.checked ? it.hijabSize : "",
+                        })
+                      }
+                    />
+                    {isBn ? "হিজাবসহ" : "With hijab"}
+                  </label>
+                  {it.withHijab && (
+                    <input
+                      className={inputCls}
+                      placeholder={isBn ? "হিজাব সাইজ" : "Hijab size"}
+                      value={it.hijabSize}
+                      onChange={(e) =>
+                        updateEditItem(idx, { hijabSize: e.target.value })
+                      }
+                    />
+                  )}
+                  {editForm.items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeEditItem(idx)}
+                      className="text-xs font-medium text-red-600"
+                    >
+                      {isBn ? "আইটেম সরান" : "Remove item"}
+                    </button>
+                  )}
+                </div>
+              ))}
+
+              {editTotals && (
+                <div className="rounded-xl border border-[#E8DFD8] bg-white p-3 text-xs">
+                  <div className="flex justify-between text-[#6B5E58]">
+                    <span>{isBn ? "সাবটোটাল" : "Subtotal"}</span>
+                    <span>৳{editTotals.subtotal.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-[#6B5E58]">
+                    <span>{isBn ? "ডিসকাউন্ট" : "Discount"}</span>
+                    <span>−৳{editTotals.discount.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-[#6B5E58]">
+                    <span>{isBn ? "ডেলিভারি" : "Delivery"}</span>
+                    <span>৳{editTotals.deliveryFee}</span>
+                  </div>
+                  <div className="mt-1 flex justify-between font-bold text-[#5C0A0A]">
+                    <span>{isBn ? "মোট" : "Total"}</span>
+                    <span>৳{editTotals.totalPrice.toLocaleString()}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-2 border-t border-[#E8DFD8] px-4 py-3">
+              <button
+                type="button"
+                onClick={closeEdit}
+                disabled={editSaving}
+                className="flex-1 rounded-xl border border-[#E8DFD8] py-2.5 text-sm font-semibold text-[#6B5E58]"
+              >
+                {isBn ? "বাতিল" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                onClick={saveEdit}
+                disabled={editSaving}
+                className="flex-1 rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] py-2.5 text-sm font-semibold text-[#FAF7F2] disabled:opacity-60"
+              >
+                {editSaving
+                  ? "..."
+                  : isBn
+                    ? "সেভ করুন"
+                    : "Save changes"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

@@ -137,6 +137,19 @@ export async function updateOrderStatus(orderId, status) {
   return res.json();
 }
 
+export async function updateOrder(orderId, data) {
+  const res = await fetch(`${BASE}/orders/${encodeURIComponent(orderId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to update order");
+  }
+  return res.json();
+}
+
 export async function deleteOrder(orderId) {
   const res = await fetch(`${BASE}/orders/${orderId}`, {
     method: "DELETE",
