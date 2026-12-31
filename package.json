@@ -10,7 +10,9 @@
   },
   "overrides": {
     "js-yaml": "4.3.3",
-    "flatted": "^3.4.5"
+    "flatted": "^3.4.5",
+    "minimatch": "^10.0.3",
+    "@isaacs/nonrecursive-glob-match": "^1.1.11"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.29",
