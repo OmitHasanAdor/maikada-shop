@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import toast from "react-hot-toast";
+import { FiUpload } from "react-icons/fi";
 import {
   getAdminReviews,
   createReview,
@@ -269,43 +270,78 @@ export default function ReviewsAdminClient() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#6B5E58]">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#6B5E58]">
             {isBn ? "স্ক্রিনশট / ছবি" : "Screenshot / images"}
           </label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={onImage}
-            disabled={uploading}
-            className="text-sm text-[#6B5E58]"
-          />
-          {uploading && (
-            <p className="mt-1 text-xs text-[#C9B896]">Uploading...</p>
-          )}
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(form.images || []).map((url, i) => (
-              <div
-                key={url + i}
-                className="relative h-20 w-16 overflow-hidden rounded-lg border border-[#E8DFD8]"
-              >
-                <Image
-                  src={url}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="64px"
-                  unoptimized
-                />
-                <button
-                  type="button"
-                  onClick={() => removeImage(i)}
-                  className="absolute right-0.5 top-0.5 rounded bg-black/60 px-1 text-[10px] text-white"
+          <p className="mb-2 text-[11px] text-[#6B5E58]">
+            {isBn
+              ? "Messenger বা WhatsApp রিভিউ স্ক্রিনশট আপলোড করুন (Cloudinary)"
+              : "Upload Messenger / WhatsApp review screenshots (Cloudinary)"}
+          </p>
+
+          <label
+            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 transition ${
+              uploading
+                ? "border-[#C9B896] bg-[#F0E6E4]/50 opacity-70"
+                : "border-[#C9B896]/60 bg-[#FBF8F1] hover:border-[#5C0A0A] hover:bg-[#F0E6E4]/40"
+            }`}
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#5C0A0A] text-[#FAF7F2] shadow-md">
+              {uploading ? (
+                <span className="text-xs font-bold">...</span>
+              ) : (
+                <FiUpload className="h-5 w-5" />
+              )}
+            </span>
+            <span className="text-sm font-semibold text-[#5C0A0A]">
+              {uploading
+                ? isBn
+                  ? "আপলোড হচ্ছে..."
+                  : "Uploading..."
+                : isBn
+                  ? "ছবি বেছে নিন / আপলোড করুন"
+                  : "Choose image / Upload"}
+            </span>
+            <span className="text-[11px] text-[#6B5E58]">
+              JPG, PNG, WEBP ·{" "}
+              {isBn ? "একাধিক যোগ করা যাবে" : "You can add multiple"}
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={onImage}
+              disabled={uploading}
+              className="sr-only"
+            />
+          </label>
+
+          {(form.images || []).length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(form.images || []).map((url, i) => (
+                <div
+                  key={url + i}
+                  className="relative h-24 w-20 overflow-hidden rounded-xl border border-[#E8DFD8] bg-white shadow-sm"
                 >
-                  ×
-                </button>
-              </div>
-            ))}
-          </div>
+                  <Image
+                    src={url}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="80px"
+                    unoptimized
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(i)}
+                    className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white"
+                    aria-label="Remove"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <label className="flex items-center gap-2 text-sm text-[#6B5E58]">
@@ -322,7 +358,7 @@ export default function ReviewsAdminClient() {
         <div className="flex flex-wrap gap-2">
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploading}
             className="rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-5 py-2.5 text-sm font-semibold text-[#FAF7F2] disabled:opacity-60"
           >
             {saving
@@ -432,9 +468,7 @@ export default function ReviewsAdminClient() {
         open={!!deleteId}
         title={isBn ? "রিভিউ মুছবেন?" : "Delete review?"}
         message={
-          isBn
-            ? "এটি বাতিল করা যাবে না।"
-            : "This cannot be undone."
+          isBn ? "এটি বাতিল করা যাবে না।" : "This cannot be undone."
         }
         confirmLabel={isBn ? "মুছুন" : "Delete"}
         cancelLabel={isBn ? "বাতিল" : "Cancel"}
