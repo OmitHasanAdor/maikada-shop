@@ -34,6 +34,18 @@ function lineKey(item) {
   ].join("-");
 }
 
+function getCookie(name) {
+  if (typeof document === "undefined") return "";
+  const m = document.cookie.match(
+    new RegExp(
+      "(?:^|; )" +
+        name.replace(/[$()*+./?[\\\]^{|}-]/g, "\\$&") +
+        "=([^;]*)"
+    )
+  );
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
 export default function CheckoutClient() {
   const router = useRouter();
   const {
@@ -214,6 +226,8 @@ export default function CheckoutClient() {
         deliveryFee,
         totalPrice: grandTotal,
         paymentMethod: "COD",
+        fbp: getCookie("_fbp") || undefined,
+        fbc: getCookie("_fbc") || undefined,
       };
 
       const result = await placeOrder(payload);

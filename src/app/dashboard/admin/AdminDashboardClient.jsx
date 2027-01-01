@@ -14,68 +14,64 @@ import {
   FiXCircle,
 } from "react-icons/fi";
 import { getAdminStats } from "@/lib/api";
-import { useLanguage } from "@/context/LanguageContext";
 
 export default function AdminDashboardClient() {
-  const { lang } = useLanguage();
-  const isBn = lang === "bn";
-
   const [stats, setStats] = useState(null);
   const [error, setError] = useState("");
 
   const cards = [
     {
       key: "totalProducts",
-      label: isBn ? "পণ্য" : "Products",
+      label: "Products",
       icon: FiPackage,
       href: "/dashboard/admin/products",
       color: "from-[#5C0A0A] to-[#7A1212]",
     },
     {
       key: "totalOrders",
-      label: isBn ? "মোট অর্ডার" : "Total Orders",
+      label: "Total Orders",
       icon: FiShoppingBag,
       href: "/dashboard/admin/orders",
       color: "from-[#C9B896] to-[#B8A581]",
     },
     {
       key: "pendingOrders",
-      label: isBn ? "অপেক্ষমাণ" : "Pending",
+      label: "Pending",
       icon: FiClock,
       href: "/dashboard/admin/orders?status=pending",
       color: "from-amber-500 to-amber-600",
     },
     {
       key: "confirmedOrders",
-      label: isBn ? "নিশ্চিত" : "Confirmed",
+      label: "Confirmed",
       icon: FiCheckCircle,
       href: "/dashboard/admin/orders?status=confirmed",
       color: "from-blue-500 to-blue-600",
     },
     {
       key: "shippedOrders",
-      label: isBn ? "পাঠানো" : "Shipped",
+      label: "Shipped",
       icon: FiTruck,
       href: "/dashboard/admin/orders?status=shipped",
       color: "from-purple-500 to-purple-600",
     },
     {
       key: "deliveredOrders",
-      label: isBn ? "ডেলিভার্ড" : "Delivered",
+      label: "Delivered",
       icon: FiHome,
       href: "/dashboard/admin/orders?status=delivered",
       color: "from-emerald-500 to-emerald-600",
     },
     {
       key: "cancelledOrders",
-      label: isBn ? "বাতিল" : "Cancelled",
+      label: "Cancelled",
       icon: FiXCircle,
       href: "/dashboard/admin/orders?status=cancelled",
       color: "from-red-500 to-red-600",
     },
     {
       key: "lowStock",
-      label: isBn ? "কম স্টক" : "Low Stock",
+      label: "Low Stock",
       icon: FiAlertCircle,
       href: "/dashboard/admin/products?lowStock=1",
       color: "from-[#7A1212] to-[#5C0A0A]",
@@ -86,25 +82,18 @@ export default function AdminDashboardClient() {
     getAdminStats()
       .then(setStats)
       .catch((e) => {
-        const msg =
-          e.message ||
-          (isBn ? "পরিসংখ্যান আনতে ব্যর্থ" : "Failed to load stats");
+        const msg = e.message || "Failed to load stats";
         setError(msg);
         toast.error(msg);
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div className="min-h-screen bg-[#FBF8F1] p-6 sm:p-8">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-[#5C0A0A]">
-          {isBn ? "ড্যাশবোর্ড" : "Dashboard"}
-        </h1>
+        <h1 className="text-2xl font-bold text-[#5C0A0A]">Dashboard</h1>
         <p className="mt-1 text-sm text-[#6B5E58]">
-          {isBn
-            ? "কার্ডে ক্লিক করে ফিল্টারড লিস্টে যান"
-            : "Click a card to open the filtered list"}
+          Click a card to open the filtered list
         </p>
       </div>
 
@@ -145,33 +134,37 @@ export default function AdminDashboardClient() {
       </div>
 
       <div className="mt-8 rounded-2xl border border-[#C9B896]/40 bg-white p-6 shadow-sm">
-        <h2 className="text-sm font-semibold text-[#5C0A0A]">
-          {isBn ? "দ্রুত কাজ" : "Quick actions"}
-        </h2>
+        <h2 className="text-sm font-semibold text-[#5C0A0A]">Quick actions</h2>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             href="/dashboard/admin/orders"
             className="rounded-xl bg-gradient-to-r from-[#5C0A0A] to-[#7A1212] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] shadow-md"
           >
-            {isBn ? "সব অর্ডার" : "All orders"}
+            All orders
           </Link>
           <Link
             href="/dashboard/admin/orders?status=pending"
             className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800"
           >
-            {isBn ? "শুধু পেন্ডিং" : "Pending only"}
+            Pending
+          </Link>
+          <Link
+            href="/dashboard/admin/orders?status=cancelled"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-800"
+          >
+            Cancelled
           </Link>
           <Link
             href="/dashboard/admin/products"
             className="rounded-xl border border-[#C9B896] bg-white px-4 py-2.5 text-sm font-semibold text-[#5C0A0A]"
           >
-            {isBn ? "পণ্য" : "Products"}
+            Products
           </Link>
           <Link
             href="/"
             className="rounded-xl border border-[#E8DFD8] px-4 py-2.5 text-sm font-medium text-[#6B5E58]"
           >
-            {isBn ? "স্টোর" : "Store"}
+            Store
           </Link>
         </div>
       </div>
