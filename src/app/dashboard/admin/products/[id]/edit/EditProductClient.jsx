@@ -63,39 +63,88 @@ function sumLengthStock(lengthStock) {
   return (lengthStock || []).reduce((s, r) => s + (Number(r.stock) || 0), 0);
 }
 
+/** Real chest values only — no fake defaults */
+function extractBodySizesText(p) {
+  const fromField = (p.bodySizes || [])
+    .map((b) => {
+      if (b == null) return "";
+      if (typeof b === "string" || typeof b === "number") {
+        return String(b).replace(/\s*inch$/i, "").trim();
+      }
+      const raw = b.value ?? b.chest ?? b.label ?? "";
+      return String(raw)
+        .replace(/\s*inch$/i, "")
+        .trim();
+    })
+    .filter(Boolean);
+
+  if (fromField.length) {
+    return [...new Set(fromField)].join(", ");
+  }
+
+  const set = new Set();
+  for (const c of p.colors || []) {
+    for (const row of c.inventory || []) {
+      const v = row.bodySize ?? row.chest;
+      if (v != null && String(v).trim() !== "") {
+        set.add(String(v).trim());
+      }
+    }
+  }
+  if (set.size) {
+    return [...set]
+      .sort((a, b) => Number(a) - Number(b) || a.localeCompare(b))
+      .join(", ");
+  }
+
+  return "";
+}
+
+function extractHijabSizesText(p) {
+  const sizes = p.hijabOptions?.sizes || [];
+  const labels = sizes
+    .map((s) => {
+      if (s == null) return "";
+      if (typeof s === "string") return s;
+      return s.label?.en || s.label?.bn || s.label || s.value || "";
+    })
+    .map((x) => String(x).trim())
+    .filter(Boolean);
+  return labels.length ? [...new Set(labels)].join(", ") : "";
+}
+
 function productToForm(p) {
   if (!p) return null;
 
   const pricing = p.pricing || {};
-  const lengthSizes = (p.lengthSizes || []).map((s) => ({
-    label: s.label || "",
-    length: String(s.length ?? ""),
+
+  const lengthSizesRaw = (p.lengthSizes || []).map((s) => ({
+    label: String(s.label || "").trim(),
+    length: String(s.length ?? "").trim(),
   }));
-  const bodySizesText =
-    (p.bodySizes || []).map((b) => b.value || b.chest || b).join(", ") ||
-    "22, 23, 24, 25, 26";
   const ls =
-    lengthSizes.length > 0
-      ? lengthSizes
+    lengthSizesRaw.filter((s) => s.label || s.length).length > 0
+      ? lengthSizesRaw
       : [
           { label: "M", length: "54" },
           { label: "L", length: "56" },
+          { label: "XL", length: "58" },
+          { label: "XXL", length: "60" },
         ];
 
-  const hijabSizesText =
-    (p.hijabOptions?.sizes || [])
-      .map((s) => s.label?.en || s.label || s.value || s)
-      .filter(Boolean)
-      .join(", ") || "Free size, S, M, L";
+  const bodySizesText = extractBodySizesText(p);
+  const hijabSizesText = extractHijabSizesText(p);
 
   const colors = (p.colors || []).map((c) => {
     const imgs = c.images || [];
     const byAngle = (angle) => {
-      const found = imgs.find((im) => im.angle === angle);
+      const found = imgs.find((im) => im?.angle === angle);
       if (found) return typeof found === "string" ? found : found.url || "";
       return "";
     };
-    const list = imgs.map((im) => (typeof im === "string" ? im : im.url));
+    const list = imgs
+      .map((im) => (typeof im === "string" ? im : im?.url || ""))
+      .filter(Boolean);
 
     let lengthStock = [];
     if (Array.isArray(c.lengthStock) && c.lengthStock.length) {
@@ -134,9 +183,7 @@ function productToForm(p) {
     hijabAddonPrice: String(
       pricing.hijabAddonPrice ?? p.hijabAddonPrice ?? "0"
     ),
-    hijabEnabled: Boolean(
-      p.hijabOptions?.enabled ?? p.hijabOptional ?? false
-    ),
+    hijabEnabled: Boolean(p.hijabOptions?.enabled ?? p.hijabOptional ?? false),
     hijabSizesText,
     fabricEn: p.fabric?.en || (typeof p.fabric === "string" ? p.fabric : ""),
     fabricBn: p.fabric?.bn || "",
@@ -623,9 +670,7 @@ export default function EditProductClient({ productId }) {
                     type="button"
                     className="rounded-xl border border-red-100 px-3 text-red-500"
                     onClick={() =>
-                      setLengthSizes(
-                        form.lengthSizes.filter((_, j) => j !== i)
-                      )
+                      setLengthSizes(form.lengthSizes.filter((_, j) => j !== i))
                     }
                   >
                     <FiTrash2 />
@@ -654,6 +699,7 @@ export default function EditProductClient({ productId }) {
                 className={input}
                 value={form.bodySizesText}
                 onChange={(e) => setField("bodySizesText", e.target.value)}
+                placeholder="22, 23, 24, 25, 26"
               />
             </div>
           </section>
